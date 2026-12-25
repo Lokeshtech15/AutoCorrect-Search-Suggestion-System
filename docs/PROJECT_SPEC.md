@@ -1,6 +1,6 @@
 # Project Specification: AutoCorrect – Real-Time Search Suggestion and Spelling Correction System
 
-> **Status:** Planning & Documentation Phase (no code or benchmark results yet).
+> **Status:** Core application implemented and tested; full 1,000–500,000 word benchmarks and cloud deployment pending.
 
 ---
 
@@ -38,7 +38,8 @@ The core goal is to implement and compare two versions of **Levenshtein Edit Dis
 - **Real-time suggestions:** Fetch and display suggestions automatically as the user types in the search box.
 - **No auto-replace:** Suggestions appear as options to choose from; the app must **never** change the user's input automatically.
 - **User selection:** Clicking or choosing a suggestion fills the search box only when the user intentionally selects it.
-- **Maximum edit threshold `T`:** Only dictionary words within edit distance `T` (configurable) are returned as suggestions.
+- **Lightweight prefix matching:** For incomplete words such as `ama`, uses ordinary Python `startswith()` ranked by word frequency (no Trie).
+- **Maximum edit threshold `T`:** Only dictionary words within edit distance `T` (default `2`, configurable via API) are returned as typo corrections.
 
 ### 3.2 Algorithm Requirements
 1. **Naive Levenshtein DP (Baseline)**
@@ -118,15 +119,14 @@ flowchart LR
 - **Comparison view:** Shows Naive vs. Optimized results and metrics side by side.
 - **Performance dashboard:** Displays benchmark summaries and graphs once real tests are complete.
 
-### 5.5 Planned REST API Endpoints
-*(Exact paths and JSON schemas will be finalized during backend implementation.)*
+### 5.5 Implemented REST API Endpoints
 
-| Capability | Purpose |
+| Endpoint | Purpose |
 | --- | --- |
-| Live suggestions | Takes `query`, `mode` (`naive` / `optimized`), threshold `T`, and limit `k`; returns ranked suggestions and query metrics |
-| Algorithm comparison | Runs both Naive and Optimized DP for the same `query` and `T`; returns both outputs and comparison metrics |
-| Dictionary info | Returns the active dictionary size and basic metadata |
-| Benchmark results | Serves saved real metrics from `benchmarks/results/` for the dashboard |
+| `GET /` | Basic welcome/running status check |
+| `GET /health` | Health check with loaded dictionary size and metadata |
+| `GET /api/suggest?query=amazom` | Returns ranked suggestions (`prefix` or `correction`) and live metrics; supports optional `mode` (`optimized` / `naive`), `threshold`, and `limit` |
+| `GET /api/benchmarks` | Serves measured benchmark results from `benchmarks/results/summary.json`, or a `pending` status until full benchmarks are executed |
 
 ---
 

@@ -1,6 +1,6 @@
 # Benchmark Methodology
 
-> **Status:** Plan only. **No benchmarks have been run yet, and no results exist.** Never fill in invented or estimated numbers.
+> **Status:** Benchmark runner (`benchmarks/run_benchmark.py`) is implemented and verified with a small **smoke test** on `data/dictionary/sample_dictionary.csv` (262 words). **Full 1,000–500,000 word benchmarks have NOT been executed yet.** Never fill in invented or estimated numbers.
 
 ---
 
@@ -86,9 +86,21 @@ benchmarks/
 
 ---
 
-## 7. Results Template *(Pending Execution)*
+### Commands
 
-Leave empty until real benchmarks are executed and saved in `benchmarks/results/`.
+Smoke test (small sample dictionary; writes separate `smoke_test_*` files):
+```bash
+backend\.venv\Scripts\python.exe benchmarks/run_benchmark.py --smoke
+```
+
+Full benchmark (requires a real word-frequency CSV with at least 500,000 entries):
+```bash
+python benchmarks/run_benchmark.py --dictionary <path-to-real-dictionary.csv> --sizes 1000 10000 50000 100000 500000 --queries 100 --reps 5 --threshold 2
+```
+
+### Full Results Template *(Pending Execution)*
+
+Leave empty until real benchmarks are executed and saved in `benchmarks/results/summary.json`.
 
 | Dictionary Size (`N`) | Algorithm | Queries | Repetitions | Avg Latency | DP Calculations | Candidates Eliminated | Peak Aux Memory | Precision@5 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

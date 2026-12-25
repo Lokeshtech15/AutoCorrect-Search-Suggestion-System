@@ -1,45 +1,33 @@
 # AutoCorrect – Real-Time Search Suggestion and Spelling Correction System
 
-A web application that shows helpful word suggestions as users type — similar to the suggestion bar above a mobile keyboard. It uses **Levenshtein Edit Distance with Dynamic Programming (DP)** and compares a **Naive** baseline against an **Optimized** version to show real speed and memory improvements.
-
-> **Current Status:** Planning and documentation phase. No application code, dependencies, or benchmark results exist yet.
+A web application that displays helpful word suggestions automatically as users type — similar to a modern search suggestion bar. It uses **Python + FastAPI** on the backend, **React + CSS** on the frontend, and compares **Naive** vs. **Optimized** **Levenshtein Edit Distance (Dynamic Programming)**.
 
 ---
 
-## What It Does
+## Completed Features
 
-When a user types a word (even with typos) into the search box, the app automatically displays ranked word suggestions below or above the input. The app **never automatically replaces** what the user typed — the user chooses whether to click or accept a suggestion.
-
-### Key Features
-- **Live word suggestions** as the user types
-- **Spelling correction** using Levenshtein Edit Distance (DP)
-- **Search box with suggestion selection**
-- **Naive vs. Optimized comparison** on the same query
-- **Performance dashboard** showing real benchmark results and graphs
-
----
-
-## Algorithms
-
-1. **Levenshtein Edit Distance (Dynamic Programming):** Counts the minimum insertions, deletions, and substitutions needed to turn one word into another.
-2. **Naive DP (Baseline):** Checks the query against **every** word in the dictionary using a full 2D DP matrix for each word.
-3. **Optimized DP:**
-   - **Length-based filtering:** Skips any word when `|len(query) - len(word)| > T` (where `T` is the maximum edit-distance threshold).
-   - **Rolling rows:** Uses only two 1D rows instead of a full 2D matrix to reduce extra memory.
-
-### How Suggestions Are Ranked
-1. **Lowest edit distance first** (closest match at the top).
-2. **Higher word frequency first** when two words have the same edit distance.
-3. **No auto-replace** — suggestions are only displayed until the user selects one.
-
----
-
-## Technology Stack
-
-- **Frontend:** React + CSS
-- **Backend:** Python + FastAPI
-- **API Communication:** REST APIs (JSON)
-- **Dictionary:** Words and their frequencies stored in `data/dictionary/`
+- **Dictionary-backed suggestion engine** (`backend/dictionary.py`, `data/dictionary/sample_dictionary.csv` — 262 real sample words across common English, product names, and technical terms)
+- **Levenshtein Edit Distance DP** (`backend/algorithms.py`):
+  - `levenshtein_distance_naive()` — complete 2D DP matrix
+  - `levenshtein_distance_optimized()` — rolling 1D rows
+  - `passes_length_filter()` — skips words where `|len(query) - len(word)| > T`
+- **Lightweight prefix matching** with Python `startswith()` for incomplete words (e.g., `ama` → `amazon`, `amazing`, `amaze`) ranked by frequency
+- **Typo correction** with threshold `T = 2` (default) ranked by edit distance ascending, then word frequency descending (top 5 suggestions, never auto-replaces input)
+- **FastAPI REST API** (`backend/main.py`):
+  - `GET /` — API status
+  - `GET /health` — health check + active dictionary size
+  - `GET /api/suggest?query=amazom` — suggestions + live query metrics (`mode`, `threshold`, `limit` optional)
+  - `GET /api/benchmarks` — serves real saved summary JSON (reports `pending` until full benchmarks are run)
+- **React + CSS web interface** (`frontend/`):
+  - White & soft-purple responsive design (desktop & mobile)
+  - Live suggestions with ~200 ms debounce directly below the search box
+  - Keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`) and click-to-select
+  - No auto-replace, no chatbot messages, no "Did you mean?" labels
+  - Algorithm toggle (`Optimized DP` / `Naive DP`) and live side-by-side comparison panel
+  - Loading states, error handling, and benchmark status section
+- **Automated unit & API tests** (`backend/test_autocorrect.py`)
+- **Benchmark runner & graph generator** (`benchmarks/run_benchmark.py`) with smoke test verified
+- **Deployment configs** for **Vercel** (frontend) and **Render** (backend)
 
 ---
 
@@ -47,43 +35,154 @@ When a user types a word (even with typos) into the search box, the app automati
 
 ```text
 AutoCorrect-Search-Suggestion-System/
-├── frontend/               # React + CSS web application (planned)
-├── backend/                # Python + FastAPI backend and DP algorithms (planned)
+├── frontend/
+│   ├── src/
+│   │   ├── api/autocorrectApi.js
+│   │   ├── components/
+│   │   │   ├── HowItWorks.jsx
+│   │   │   ├── PerformanceSection.jsx
+│   │   │   └── SearchSection.jsx
+│   │   ├── App.css
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   ├── vercel.json
+│   └── vite.config.js
+├── backend/
+│   ├── .env.example
+│   ├── algorithms.py
+│   ├── dictionary.py
+│   ├── main.py
+│   ├── requirements.txt
+│   └── test_autocorrect.py
 ├── data/
-│   └── dictionary/         # Word and frequency datasets
+│   └── dictionary/
+│       └── sample_dictionary.csv
 ├── benchmarks/
-│   ├── results/            # Saved benchmark outputs (pending)
-│   └── graphs/             # Latency and DP calculation graphs (pending)
+│   ├── graphs/
+│   ├── results/
+│   └── run_benchmark.py
 ├── docs/
-│   ├── PROJECT_SPEC.md     # Project goals, features, and architecture
-│   ├── ALGORITHM.md        # Step-by-step explanation of Naive & Optimized DP
-│   ├── COMPLEXITY.md       # Beginner-friendly time and space complexity
-│   └── BENCHMARKS.md       # Benchmark plan, metrics, and empty result table
-├── README.md               # Project overview
-└── .gitignore              # Git ignore rules
+│   ├── ALGORITHM.md
+│   ├── BENCHMARKS.md
+│   ├── COMPLEXITY.md
+│   └── PROJECT_SPEC.md
+├── .gitignore
+├── README.md
+└── render.yaml
 ```
 
 ---
 
-## Benchmarking Plan
+## Local Development
 
-We will compare Naive DP and Optimized DP across five dictionary sizes:
+### 1. Backend (Python + FastAPI)
 
-- **Dictionary sizes:** `1,000`, `10,000`, `50,000`, `100,000`, and `500,000` words
-- **Queries:** At least `100` queries per dictionary size
-- **Repetitions:** `5` repetitions per setup
-- **Metrics measured:** Query latency, DP calculations, candidates eliminated, peak auxiliary memory, and Precision@5
-- **Graphs:** Performance graphs saved under `benchmarks/graphs/`
+```bash
+cd backend
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
 
-No benchmark results are filled in yet. We will never invent or estimate results. See [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) for details.
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
+Verify the API:
+- Health: `http://localhost:8000/health`
+- Prefix suggestion: `http://localhost:8000/api/suggest?query=ama`
+- Typo correction: `http://localhost:8000/api/suggest?query=amazom`
+- Benchmarks status: `http://localhost:8000/api/benchmarks`
+
+### 2. Frontend (React + Vite + CSS)
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. Set `VITE_API_BASE_URL` in `frontend/.env` if your backend runs on another URL.
+
+---
+
+## Automated Tests
+
+Run from the repository root:
+
+```bash
+backend\.venv\Scripts\python.exe -m unittest discover -s backend -p "test_*.py" -v
+```
+
+Covers identical words, empty strings, insertion/deletion/substitution, length filtering, Naive vs. Optimized consistency, threshold filtering, ranking rules, prefix suggestions, and FastAPI endpoint responses.
+
+---
+
+## Benchmarking
+
+### Smoke Test (sample dictionary — does not claim full sizes)
+
+```bash
+backend\.venv\Scripts\python.exe benchmarks/run_benchmark.py --smoke
+```
+
+Writes separate `smoke_test_results.csv`, `smoke_test_summary.json`, and `smoke_test_*.svg` files.
+
+### Full Benchmark (1,000 to 500,000 real words)
+
+Supply a **real** word-frequency CSV (`word,frequency` columns) containing at least 500,000 entries:
+
+```bash
+python benchmarks/run_benchmark.py --dictionary <path-to-real-dictionary.csv> --sizes 1000 10000 50000 100000 500000 --queries 100 --reps 5 --threshold 2
+```
+
+Generates:
+- `benchmarks/results/benchmark_results.csv`
+- `benchmarks/results/summary.json` (served automatically by `GET /api/benchmarks`)
+- Latency and DP-calculation graphs in `benchmarks/graphs/` (PNG via `matplotlib` if installed, otherwise standalone SVG)
+
+No fake dictionary entries or fabricated benchmark numbers are generated. See [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) for methodology and status.
+
+---
+
+## Deployment Preparation
+
+### Backend on Render
+1. Push the repository to GitHub.
+2. In Render, create a new **Web Service** (or use the included [render.yaml](./render.yaml) Blueprint).
+3. Settings:
+   - **Root Directory:** `backend`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/health`
+   - **Environment Variables:**
+     - `CORS_ORIGINS` = your Vercel frontend URL (e.g. `https://your-app.vercel.app`)
+     - Optional: `DICTIONARY_PATH` if you deploy a larger real CSV dictionary
+
+### Frontend on Vercel
+1. In Vercel, import the GitHub repository.
+2. Settings:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** Vite
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - **Environment Variables:**
+     - `VITE_API_BASE_URL` = your deployed Render backend URL (e.g. `https://autocorrect-api.onrender.com`)
+3. `frontend/vercel.json` is already configured for SPA routing.
 
 ---
 
 ## Documentation
 
-| Document | What's Inside |
+| Document | Description |
 | --- | --- |
-| [docs/PROJECT_SPEC.md](./docs/PROJECT_SPEC.md) | Project objective, features, requirements, and system architecture |
-| [docs/ALGORITHM.md](./docs/ALGORITHM.md) | Simple explanation of Levenshtein Edit Distance, Naive DP, and Optimized DP |
-| [docs/COMPLEXITY.md](./docs/COMPLEXITY.md) | Time and space complexity of Naive DP and Optimized DP |
-| [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) | Benchmark methodology, metrics, and empty results template |
+| [docs/PROJECT_SPEC.md](./docs/PROJECT_SPEC.md) | Objective, features, requirements, and system architecture |
+| [docs/ALGORITHM.md](./docs/ALGORITHM.md) | Levenshtein Edit Distance, Naive DP, and Optimized DP |
+| [docs/COMPLEXITY.md](./docs/COMPLEXITY.md) | Time and space complexity analysis |
+| [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) | Benchmark methodology, smoke test note, and pending full table |
