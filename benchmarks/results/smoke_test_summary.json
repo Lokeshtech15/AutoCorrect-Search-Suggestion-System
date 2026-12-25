@@ -1,0 +1,50 @@
+{
+  "status": "smoke_test",
+  "dataset_kind": "smoke_test",
+  "dictionary_file": "sample_dictionary.csv",
+  "dictionary_total_words": 262,
+  "generated_at": "2026-12-25T10:12:35.872870+00:00",
+  "threshold": 2,
+  "queries_per_size": 25,
+  "repetitions": 2,
+  "precision_at_5_definition": "hit_rate_at_5 (intended target word appears in top 5 suggestions)",
+  "consistency_verified": true,
+  "graphs": [
+    "benchmarks\\graphs\\smoke_test_latency_vs_dictionary_size.svg",
+    "benchmarks\\graphs\\smoke_test_dp_calculations_vs_dictionary_size.svg"
+  ],
+  "results": [
+    {
+      "dictionary_size": 262,
+      "algorithm": "Naive DP",
+      "mode": "naive",
+      "queries": 25,
+      "repetitions": 2,
+      "threshold": 2,
+      "avg_latency_ms": 8.9028,
+      "latency_std_ms": 0.0602,
+      "avg_dp_calls": 262.0,
+      "avg_dp_cells": 12656.68,
+      "avg_candidates_eliminated": 0.0,
+      "eliminated_pct": 0.0,
+      "peak_aux_memory_kb": 2.2,
+      "precision_at_5": 1.0
+    },
+    {
+      "dictionary_size": 262,
+      "algorithm": "Optimized DP",
+      "mode": "optimized",
+      "queries": 25,
+      "repetitions": 2,
+      "threshold": 2,
+      "avg_latency_ms": 5.0096,
+      "latency_std_ms": 0.0585,
+      "avg_dp_calls": 147.6,
+      "avg_dp_cells": 6576.76,
+      "avg_candidates_eliminated": 114.4,
+      "eliminated_pct": 43.66,
+      "peak_aux_memory_kb": 1.25,
+      "precision_at_5": 1.0
+    }
+  ]
+}

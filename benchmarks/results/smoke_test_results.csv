@@ -1,0 +1,3 @@
+dictionary_size,algorithm,mode,queries,repetitions,threshold,avg_latency_ms,latency_std_ms,avg_dp_calls,avg_dp_cells,avg_candidates_eliminated,eliminated_pct,peak_aux_memory_kb,precision_at_5
+262,Naive DP,naive,25,2,2,8.9028,0.0602,262.0,12656.68,0.0,0.0,2.2,1.0
+262,Optimized DP,optimized,25,2,2,5.0096,0.0585,147.6,6576.76,114.4,43.66,1.25,1.0

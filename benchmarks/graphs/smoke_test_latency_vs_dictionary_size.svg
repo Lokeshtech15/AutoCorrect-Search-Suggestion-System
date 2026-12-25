@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="380" y="30" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#1c1730">Average Query Latency vs. Dictionary Size</text>
+<line x1="92" y1="352.0" x2="720" y2="352.0" stroke="#ece7f7" stroke-width="1"/>
+<text x="82" y="356.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#5c5473">0.00</text>
+<line x1="92" y1="279.5" x2="720" y2="279.5" stroke="#ece7f7" stroke-width="1"/>
+<text x="82" y="283.5" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#5c5473">2.49</text>
+<line x1="92" y1="207.0" x2="720" y2="207.0" stroke="#ece7f7" stroke-width="1"/>
+<text x="82" y="211.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#5c5473">4.99</text>
+<line x1="92" y1="134.5" x2="720" y2="134.5" stroke="#ece7f7" stroke-width="1"/>
+<text x="82" y="138.5" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#5c5473">7.48</text>
+<line x1="92" y1="62.0" x2="720" y2="62.0" stroke="#ece7f7" stroke-width="1"/>
+<text x="82" y="66.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#5c5473">9.97</text>
+<line x1="92" y1="62" x2="92" y2="352" stroke="#b8a9dd" stroke-width="1.5"/>
+<line x1="92" y1="352" x2="720" y2="352" stroke="#b8a9dd" stroke-width="1.5"/>
+<text x="406.0" y="374" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#5c5473">262</text>
+<text x="406" y="404" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#1c1730">Dictionary Size (words)</text>
+<text x="20" y="207" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#1c1730" transform="rotate(-90 20 207)">Average Latency (ms)</text>
+<circle cx="406.0" cy="93.1" r="5" fill="#9ca3af"/>
+<circle cx="406.0" cy="206.3" r="5" fill="#6d28d9"/>
+<circle cx="500" cy="44" r="5" fill="#9ca3af"/><text x="512" y="48" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#374151">Naive DP</text>
+<circle cx="596" cy="44" r="5" fill="#6d28d9"/><text x="608" y="48" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#374151">Optimized DP</text>
+</svg>
