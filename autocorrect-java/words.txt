@@ -1,0 +1,11 @@
+apple
+apply
+banana
+orange
+grape
+hello
+world
+java
+python
+keyboard
+computer
