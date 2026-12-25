@@ -23,7 +23,7 @@ AlgorithmMode = Literal["naive", "optimized"]
 DEFAULT_THRESHOLD = 2
 DEFAULT_LIMIT = 5
 DEFAULT_DICTIONARY_PATH = (
-    Path(__file__).resolve().parent.parent / "data" / "dictionary" / "sample_dictionary.csv"
+    Path(__file__).resolve().parent.parent / "data" / "dictionary" / "dictionary_5000.csv"
 )
 
 
@@ -70,7 +70,7 @@ def load_dictionary(csv_path: str | Path = DEFAULT_DICTIONARY_PATH) -> list[Dict
             except ValueError:
                 continue
 
-            if frequency < 0:
+            if frequency <= 0:
                 continue
 
             previous = entries_by_word.get(word)

@@ -9,5 +9,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.5
+      - key: DICTIONARY_PATH
+        value: ../data/dictionary/dictionary_5000.csv
       - key: CORS_ORIGINS
         sync: false

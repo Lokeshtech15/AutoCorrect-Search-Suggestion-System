@@ -20,7 +20,7 @@ from dictionary import (  # noqa: E402
     SuggestionEngine,
     load_dictionary,
 )
-from main import app  # noqa: E402
+from main import _resolve_dictionary_path, app  # noqa: E402
 
 
 class TestLevenshteinAlgorithms(unittest.TestCase):
@@ -135,13 +135,32 @@ class TestSuggestionEngine(unittest.TestCase):
         self.assertEqual(correction["suggestions"], [])
         self.assertEqual(correction["metrics"]["dp_calls"], 0)
 
-    def test_sample_dictionary_loads(self):
+    def test_expanded_dictionary_has_5000_unique_words(self):
         entries = load_dictionary()
-        self.assertGreater(len(entries), 100)
-        words = {entry.word for entry in entries}
-        self.assertIn("amazon", words)
-        self.assertIn("algorithm", words)
-        self.assertIn("fastapi", words)
+        self.assertEqual(len(entries), 5000)
+
+        words = [entry.word for entry in entries]
+        self.assertEqual(len(set(words)), 5000)
+        self.assertTrue(all(entry.frequency > 0 for entry in entries))
+
+        sample_path = (
+            Path(__file__).resolve().parent.parent
+            / "data"
+            / "dictionary"
+            / "sample_dictionary.csv"
+        )
+        sample_entries = load_dictionary(sample_path)
+        self.assertEqual(len(sample_entries), 262)
+        self.assertTrue({e.word for e in sample_entries}.issubset(set(words)))
+
+    def test_deployed_dictionary_path_resolution(self):
+        render_path = _resolve_dictionary_path("../data/dictionary/dictionary_5000.csv")
+        self.assertTrue(render_path.is_file())
+        self.assertEqual(len(load_dictionary(render_path)), 5000)
+
+        repo_rel_path = _resolve_dictionary_path("data/dictionary/dictionary_5000.csv")
+        self.assertTrue(repo_rel_path.is_file())
+        self.assertEqual(len(load_dictionary(repo_rel_path)), 5000)
 
 
 class TestAPI(unittest.TestCase):
@@ -158,7 +177,9 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(health.status_code, 200)
         body = health.json()
         self.assertEqual(body["status"], "ok")
-        self.assertGreater(body["dictionary_size"], 100)
+        self.assertEqual(body["dictionary_size"], 5000)
+        self.assertEqual(body["dictionary_file"], "dictionary_5000.csv")
+        self.assertEqual(body["dictionary_kind"], "expanded")
 
     def test_suggest_prefix(self):
         res = self.client.get("/api/suggest", params={"query": "ama"})
@@ -177,6 +198,7 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         body = res.json()
         self.assertEqual(body["query"], "amazom")
+        self.assertEqual(body["dictionary_size"], 5000)
         self.assertGreaterEqual(len(body["suggestions"]), 1)
         first = body["suggestions"][0]
         self.assertEqual(first["word"], "amazon")

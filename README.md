@@ -6,7 +6,7 @@ A web application that displays helpful word suggestions automatically as users 
 
 ## Completed Features
 
-- **Dictionary-backed suggestion engine** (`backend/dictionary.py`, `data/dictionary/sample_dictionary.csv` — 262 real sample words across common English, product names, and technical terms)
+- **Dictionary-backed suggestion engine** (`backend/dictionary.py`, `data/dictionary/dictionary_5000.csv` — **5,000 unique words** combining all 262 preserved project words with genuine frequencies from the Google Web Trillion Word Corpus)
 - **Levenshtein Edit Distance DP** (`backend/algorithms.py`):
   - `levenshtein_distance_naive()` — complete 2D DP matrix
   - `levenshtein_distance_optimized()` — rolling 1D rows
@@ -60,6 +60,7 @@ AutoCorrect-Search-Suggestion-System/
 │   └── test_autocorrect.py
 ├── data/
 │   └── dictionary/
+│       ├── dictionary_5000.csv
 │       └── sample_dictionary.csv
 ├── benchmarks/
 │   ├── graphs/
@@ -162,8 +163,8 @@ No fake dictionary entries or fabricated benchmark numbers are generated. See [d
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
    - **Health Check Path:** `/health`
    - **Environment Variables:**
+     - `DICTIONARY_PATH` = `../data/dictionary/dictionary_5000.csv` (configured in `render.yaml`)
      - `CORS_ORIGINS` = your Vercel frontend URL (e.g. `https://your-app.vercel.app`)
-     - Optional: `DICTIONARY_PATH` if you deploy a larger real CSV dictionary
 
 ### Frontend on Vercel
 1. In Vercel, import the GitHub repository.
@@ -175,6 +176,18 @@ No fake dictionary entries or fabricated benchmark numbers are generated. See [d
    - **Environment Variables:**
      - `VITE_API_BASE_URL` = your deployed Render backend URL (e.g. `https://autocorrect-api.onrender.com`)
 3. `frontend/vercel.json` is already configured for SPA routing.
+
+---
+
+## Dataset Attribution
+
+The expanded dictionary (`data/dictionary/dictionary_5000.csv`, **5,000 unique words**) was built from:
+
+- **Google Web Trillion Word Corpus (via Peter Norvig's `count_1w.txt`):** https://norvig.com/ngrams/count_1w.txt (derived from Google's Web 1T 5-gram corpus, unigram counts).
+- **Project starter words (`data/dictionary/sample_dictionary.csv`):** All **262** original words are preserved:
+  - **257** matched the corpus and use their genuine Google Web occurrence counts.
+  - **5** modern technical/product terms not present in the 2006 corpus (`fastapi`, `github`, `nodejs`, `spotify`, `vercel`) retain their original positive frequencies from `sample_dictionary.csv`.
+- Remaining **4,738** entries are the highest-frequency clean ASCII alphabetic English words from `count_1w.txt` (single-letter tokens restricted to `a` and `i`). All 5,000 entries are unique, lowercase, deduplicated, and have strictly positive integer frequencies.
 
 ---
 

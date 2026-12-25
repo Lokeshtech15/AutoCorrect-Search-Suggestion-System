@@ -31,7 +31,26 @@ def _get_cors_origins() -> list[str]:
     return origins or DEFAULT_CORS_ORIGINS
 
 
-dictionary_path = Path(os.getenv("DICTIONARY_PATH", str(DEFAULT_DICTIONARY_PATH)))
+def _resolve_dictionary_path(raw_path: str | None) -> Path:
+    if not raw_path or not raw_path.strip():
+        return DEFAULT_DICTIONARY_PATH
+
+    candidate = Path(raw_path.strip())
+    if candidate.is_absolute() or candidate.is_file():
+        return candidate
+
+    backend_relative = Path(__file__).resolve().parent / candidate
+    if backend_relative.is_file():
+        return backend_relative
+
+    repo_relative = REPO_ROOT / candidate
+    if repo_relative.is_file():
+        return repo_relative
+
+    return candidate
+
+
+dictionary_path = _resolve_dictionary_path(os.getenv("DICTIONARY_PATH"))
 dictionary_entries = load_dictionary(dictionary_path)
 suggestion_engine = SuggestionEngine(dictionary_entries)
 
@@ -60,11 +79,19 @@ def home():
 
 @app.get("/health")
 def health():
+    filename_lower = dictionary_path.name.lower()
+    if "sample" in filename_lower:
+        dictionary_kind = "sample"
+    elif dictionary_path.name == "dictionary_5000.csv":
+        dictionary_kind = "expanded"
+    else:
+        dictionary_kind = "custom"
+
     return {
         "status": "ok",
         "dictionary_size": suggestion_engine.size,
         "dictionary_file": dictionary_path.name,
-        "dictionary_kind": "sample" if "sample" in dictionary_path.name.lower() else "custom",
+        "dictionary_kind": dictionary_kind,
     }
 
 
