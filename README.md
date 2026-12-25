@@ -1,47 +1,45 @@
 # AutoCorrect – Real-Time Search Suggestion and Spelling Correction System
 
-A web application that displays relevant word suggestions automatically as users type — similar to the suggestion bar above a mobile keyboard — while comparing **Naive** and **Optimized** Levenshtein Edit Distance Dynamic Programming engines alongside a **Trie** for prefix autocomplete.
+A web application that shows helpful word suggestions as users type — similar to the suggestion bar above a mobile keyboard. It uses **Levenshtein Edit Distance with Dynamic Programming (DP)** and compares a **Naive** baseline against an **Optimized** version to show real speed and memory improvements.
 
-> **Current Status:** Project structure and documentation phase. Application code, dependency installation, and benchmarks have not been implemented or executed yet.
-
----
-
-## Overview
-
-As users enter queries in a search box, the system provides ranked, non-intrusive word suggestions without automatically changing the user's input. Users can review typo corrections, prefix completions, and side-by-side performance comparisons between baseline and optimized algorithms.
-
-### Core Algorithms
-- **Levenshtein Edit Distance (Dynamic Programming):** Computes the minimum insertions, deletions, and substitutions required to transform the query into a dictionary word.
-- **Naive DP (Baseline):** Evaluates the query against every dictionary word using a complete $(m + 1) \times (n + 1)$ DP matrix per comparison.
-- **Optimized DP:**
-  - Filters out candidates where `|len(query) - len(word)| > T` (maximum edit threshold $T$).
-  - Uses rolling 1D rows instead of a full 2D matrix to reduce peak auxiliary memory.
-- **Trie (Prefix Tree):** Provides prefix-based autocomplete for incomplete words as an additional feature (not a replacement for the DP spelling correction engine).
-
-### Suggestion Ranking
-1. **Lowest edit distance first** (ascending).
-2. **Higher word frequency first** (descending) when edit distances are equal.
-3. **Never auto-replaces input** — suggestions are displayed for explicit user selection.
+> **Current Status:** Planning and documentation phase. No application code, dependencies, or benchmark results exist yet.
 
 ---
 
-## Planned Features
+## What It Does
 
-- Real-time word suggestions as the user types
-- Prefix autocomplete for incomplete words (Trie)
-- Typo correction (Levenshtein Edit Distance DP)
-- Search box with interactive suggestion selection
-- Naive vs. Optimized algorithm comparison view
-- Performance dashboard for benchmark results and graphs
+When a user types a word (even with typos) into the search box, the app automatically displays ranked word suggestions below or above the input. The app **never automatically replaces** what the user typed — the user chooses whether to click or accept a suggestion.
+
+### Key Features
+- **Live word suggestions** as the user types
+- **Spelling correction** using Levenshtein Edit Distance (DP)
+- **Search box with suggestion selection**
+- **Naive vs. Optimized comparison** on the same query
+- **Performance dashboard** showing real benchmark results and graphs
+
+---
+
+## Algorithms
+
+1. **Levenshtein Edit Distance (Dynamic Programming):** Counts the minimum insertions, deletions, and substitutions needed to turn one word into another.
+2. **Naive DP (Baseline):** Checks the query against **every** word in the dictionary using a full 2D DP matrix for each word.
+3. **Optimized DP:**
+   - **Length-based filtering:** Skips any word when `|len(query) - len(word)| > T` (where `T` is the maximum edit-distance threshold).
+   - **Rolling rows:** Uses only two 1D rows instead of a full 2D matrix to reduce extra memory.
+
+### How Suggestions Are Ranked
+1. **Lowest edit distance first** (closest match at the top).
+2. **Higher word frequency first** when two words have the same edit distance.
+3. **No auto-replace** — suggestions are only displayed until the user selects one.
 
 ---
 
 ## Technology Stack
 
-- **Frontend:** React
-- **Backend:** Java & Spring Boot
-- **API Communication:** REST APIs
-- **Dictionary Data:** Words and their frequencies (`data/dictionary/`)
+- **Frontend:** React + CSS
+- **Backend:** Python + FastAPI
+- **API Communication:** REST APIs (JSON)
+- **Dictionary:** Words and their frequencies stored in `data/dictionary/`
 
 ---
 
@@ -49,41 +47,43 @@ As users enter queries in a search box, the system provides ranked, non-intrusiv
 
 ```text
 AutoCorrect-Search-Suggestion-System/
-├── frontend/               # React web application (planned)
-├── backend/                # Java + Spring Boot REST API and algorithms (planned)
+├── frontend/               # React + CSS web application (planned)
+├── backend/                # Python + FastAPI backend and DP algorithms (planned)
 ├── data/
 │   └── dictionary/         # Word and frequency datasets
 ├── benchmarks/
-│   ├── results/            # Raw and aggregated benchmark outputs (pending)
+│   ├── results/            # Saved benchmark outputs (pending)
 │   └── graphs/             # Latency and DP calculation graphs (pending)
 ├── docs/
-│   ├── PROJECT_SPEC.md     # Objective, features, requirements, and architecture
-│   ├── ALGORITHM.md        # Trie, Levenshtein recurrence, Naive DP, and Optimized DP
-│   ├── COMPLEXITY.md       # Time and space complexity analysis
-│   └── BENCHMARKS.md       # Benchmark methodology, metrics, and empty result template
-├── README.md               # Project introduction
-└── .gitignore              # Java, Maven, React, Node.js, and IDE ignore rules
+│   ├── PROJECT_SPEC.md     # Project goals, features, and architecture
+│   ├── ALGORITHM.md        # Step-by-step explanation of Naive & Optimized DP
+│   ├── COMPLEXITY.md       # Beginner-friendly time and space complexity
+│   └── BENCHMARKS.md       # Benchmark plan, metrics, and empty result table
+├── README.md               # Project overview
+└── .gitignore              # Git ignore rules
 ```
 
 ---
 
 ## Benchmarking Plan
 
-Benchmarks are planned across five dictionary sizes with **at least 100 queries per size** and **5 repetitions** per configuration:
+We will compare Naive DP and Optimized DP across five dictionary sizes:
 
 - **Dictionary sizes:** `1,000`, `10,000`, `50,000`, `100,000`, and `500,000` words
-- **Measured metrics:** Average query latency, DP calculations, candidates eliminated, peak auxiliary memory, and Precision@5
-- **Planned graphs:** Latency comparison and DP calculation comparison (`benchmarks/graphs/`)
+- **Queries:** At least `100` queries per dictionary size
+- **Repetitions:** `5` repetitions per setup
+- **Metrics measured:** Query latency, DP calculations, candidates eliminated, peak auxiliary memory, and Precision@5
+- **Graphs:** Performance graphs saved under `benchmarks/graphs/`
 
-No benchmark results are reported yet. See [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) for the full methodology.
+No benchmark results are filled in yet. We will never invent or estimate results. See [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) for details.
 
 ---
 
 ## Documentation
 
-| Document | Description |
+| Document | What's Inside |
 | --- | --- |
-| [docs/PROJECT_SPEC.md](./docs/PROJECT_SPEC.md) | Complete project objective, features, requirements, and architecture |
-| [docs/ALGORITHM.md](./docs/ALGORITHM.md) | Trie, Levenshtein recurrence, Naive DP, and Optimized DP explanations |
-| [docs/COMPLEXITY.md](./docs/COMPLEXITY.md) | Time and space complexity analysis of all implementations |
-| [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) | Benchmark methodology, metrics, and results template |
+| [docs/PROJECT_SPEC.md](./docs/PROJECT_SPEC.md) | Project objective, features, requirements, and system architecture |
+| [docs/ALGORITHM.md](./docs/ALGORITHM.md) | Simple explanation of Levenshtein Edit Distance, Naive DP, and Optimized DP |
+| [docs/COMPLEXITY.md](./docs/COMPLEXITY.md) | Time and space complexity of Naive DP and Optimized DP |
+| [docs/BENCHMARKS.md](./docs/BENCHMARKS.md) | Benchmark methodology, metrics, and empty results template |

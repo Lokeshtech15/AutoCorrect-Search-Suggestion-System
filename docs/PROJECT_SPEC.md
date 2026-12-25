@@ -1,147 +1,132 @@
 # Project Specification: AutoCorrect – Real-Time Search Suggestion and Spelling Correction System
 
-> **Status:** Planning & Documentation Phase (no application code or benchmark results exist yet).
+> **Status:** Planning & Documentation Phase (no code or benchmark results yet).
 
 ---
 
 ## 1. Project Objective
 
-Build a web application that displays relevant word suggestions automatically as users type, similar to the suggestion bar above a mobile keyboard. The system combines:
+Build a simple, fast web application that displays relevant word suggestions automatically as users type — similar to the suggestion bar above a mobile keyboard.
 
-- **Typo correction** powered by Levenshtein Edit Distance using Dynamic Programming (comparing a **Naive** baseline against an **Optimized** implementation).
-- **Prefix-based autocomplete** powered by a **Trie** for incomplete words (as a complementary feature, not a replacement for the DP correction engine).
-- **Frequency-aware ranking** that prioritizes lower edit distance first and higher word frequency second, while displaying suggestions without automatically modifying the user's input.
-- **Empirical performance comparison and benchmarking** across multiple dictionary scales to measure latency, DP work performed, candidate elimination, peak auxiliary memory, and Precision@5.
+The core goal is to implement and compare two versions of **Levenshtein Edit Distance using Dynamic Programming (DP)**:
+- A **Naive DP** baseline that checks every word using a full matrix.
+- An **Optimized DP** version that uses length-based candidate filtering and rolling rows to reduce work and memory.
 
 ---
 
-## 2. Scope and Non-Goals
+## 2. Scope
 
 ### In Scope
-- Interactive web UI for real-time word suggestions, prefix autocomplete, and typo correction.
-- Side-by-side comparison of Naive DP versus Optimized DP on the same query and dictionary.
-- Performance dashboard visualizing benchmark metrics and algorithm comparisons.
-- Java / Spring Boot backend exposing REST APIs backed by a word-frequency dictionary.
-- Reproducible benchmarking plan covering five dictionary sizes from 1,000 to 500,000 words.
+- React + CSS frontend with a clean search box and live suggestion bar.
+- Python + FastAPI backend serving REST APIs.
+- Naive Levenshtein DP and Optimized Levenshtein DP engines.
+- Ranking suggestions by edit distance ascending, then word frequency descending.
+- Side-by-side comparison of Naive vs. Optimized DP on the same query.
+- Performance dashboard displaying real benchmark results and graphs.
+- Benchmarks across five dictionary sizes from `1,000` to `500,000` words.
 
-### Out of Scope (for Current Phase)
-- Automatic replacement/rewriting of user input as they type.
-- Replacing the Levenshtein DP typo-correction engine with the Trie.
-- Context-aware sentence/n-gram or neural language modeling.
-- Fabricated or estimated benchmark metrics.
+### Out of Scope
+- Automatically replacing or rewriting the user's text while typing.
+- Sentence-level grammar checking or machine learning / neural models.
+- Fake or placeholder benchmark numbers.
 
 ---
 
 ## 3. Functional Requirements
 
-### 3.1 Real-Time Search Suggestions & UX
-- **Live suggestions:** Trigger suggestion lookups as the user types in the search box (with input handling/debouncing configured during implementation to keep interactions responsive).
-- **Non-intrusive display:** Show ranked suggestions below or above the search box (similar to a mobile keyboard suggestion strip) **without automatically changing the user's input**.
-- **Suggestion selection:** Allow the user to click or select a suggestion to populate or submit the search box intentionally.
-- **Prefix autocomplete:** Suggest completions for incomplete words using the Trie.
-- **Typo correction:** Suggest close dictionary matches for misspelled words using Levenshtein Edit Distance.
+### 3.1 Live Search & Suggestion Behavior
+- **Real-time suggestions:** Fetch and display suggestions automatically as the user types in the search box.
+- **No auto-replace:** Suggestions appear as options to choose from; the app must **never** change the user's input automatically.
+- **User selection:** Clicking or choosing a suggestion fills the search box only when the user intentionally selects it.
+- **Maximum edit threshold `T`:** Only dictionary words within edit distance `T` (configurable) are returned as suggestions.
 
-### 3.2 Algorithm Modes
-The backend shall support the following algorithms:
-
+### 3.2 Algorithm Requirements
 1. **Naive Levenshtein DP (Baseline)**
-   - Evaluates the query against **every** word in the active dictionary.
-   - Allocates and populates a complete $(m + 1) \times (n + 1)$ DP matrix for each comparison.
+   - Compares the query against **every** word in the dictionary.
+   - Builds a **complete 2D DP matrix** of size `(m + 1) × (n + 1)` for every comparison.
 2. **Optimized Levenshtein DP**
-   - Filters out dictionary candidates whose absolute length difference from the query exceeds the maximum edit threshold $T$ (i.e., excludes any word where $|len(\text{query}) - len(\text{word})| > T$).
-   - Uses rolling 1D rows instead of a full 2D matrix to reduce peak auxiliary memory.
-3. **Trie (Prefix Autocomplete)**
-   - Returns dictionary words matching the user's typed prefix.
-   - Complements the DP correction engine for incomplete input; it **does not** replace DP-based typo correction.
+   - Uses **length-based candidate filtering**: skips any word where `|len(query) - len(word)| > T`.
+   - Uses **rolling rows** (only two 1D arrays instead of a full 2D matrix) to reduce auxiliary memory.
+   - Must return the exact same words and edit distances (≤ `T`) as Naive DP.
 
-### 3.3 Suggestion Ranking Rules
-All typo-correction suggestions must follow this deterministic ranking order:
-
-1. **Primary key:** Lowest Levenshtein edit distance first (ascending).
-2. **Secondary key (tie-breaker):** Highest word frequency first (descending).
-3. **Tertiary key (optional determinism tie-breaker):** Alphabetical order (ascending) when both edit distance and frequency are identical.
-
-For prefix autocomplete suggestions from the Trie, matching words are ranked by highest word frequency first (with alphabetical order as a deterministic tie-breaker).
-
-> **Note:** Suggestions are strictly advisory; selecting a suggestion requires explicit user action.
+### 3.3 Ranking Rules
+Suggestions must always be sorted in this order:
+1. **Edit distance (ascending):** Smaller edit distance comes first (exact matches with distance `0` are highest).
+2. **Word frequency (descending):** When two words have the same edit distance, the more common word comes first.
+3. **Alphabetical order (ascending):** Optional final tie-breaker if both edit distance and frequency are identical.
 
 ### 3.4 Naive vs. Optimized Comparison
-- Allow running the same query against both the Naive DP and Optimized DP engines under the same threshold $T$ and dictionary size.
-- Display both result sets alongside per-query runtime diagnostics (e.g., execution latency, number of DP calculations executed, candidates eliminated, and edit-distance match equivalence).
+- Let users run the same query through both Naive DP and Optimized DP with the same threshold `T`.
+- Show both suggestion lists side by side along with query stats:
+  - Query latency
+  - Number of DP calculations run
+  - Number of candidates eliminated
+  - Peak auxiliary memory (when measured)
 
 ### 3.5 Performance Dashboard
-- Present measured benchmark results across dictionary sizes (`1,000`, `10,000`, `50,000`, `100,000`, `500,000`).
-- Visualize latency and DP calculation comparisons between Naive and Optimized DP using generated graphs stored under `benchmarks/graphs/` (or interactive charts driven by real data in `benchmarks/results/`).
-- Display key metrics: average query latency, DP calculations, candidates eliminated, peak auxiliary memory, and Precision@5.
-- Until benchmarks are actually executed, the dashboard must show an empty/pending state rather than placeholder or fabricated values.
+- Show measured benchmark results for dictionary sizes `1,000`, `10,000`, `50,000`, `100,000`, and `500,000`.
+- Display generated performance graphs from `benchmarks/graphs/` (or charts powered by real saved files in `benchmarks/results/`).
+- Until real benchmarks are run, display an empty/pending message instead of fake numbers.
 
 ---
 
 ## 4. Non-Functional Requirements
 
-- **Correctness:** For any query and edit threshold $T$, the Optimized DP implementation must produce the exact same edit distances and candidate set as Naive DP restricted to distance $\le T$.
-- **Responsiveness:** Low-latency API responses appropriate for interactive typing; measure and report actual latency rather than assuming targets.
-- **Reproducibility:** Benchmark datasets, query sets, repetition counts, and output artifacts must be structured consistently under `data/` and `benchmarks/`.
-- **Maintainability:** Clear separation between frontend presentation, backend REST controllers, dictionary management, ranking logic, and algorithm implementations.
-- **Observability:** Instrument query execution to record DP calculations, candidates evaluated, candidates eliminated, latency, and auxiliary memory cleanly without distorting core algorithms.
+- **Correctness:** Optimized DP must produce the exact same matches and distances (≤ `T`) as Naive DP for every query.
+- **Simplicity & Readability:** Clean, beginner-friendly Python and React code with clear separation between algorithms, API routes, and UI components.
+- **Responsiveness:** Fast API responses for live typing (measure actual latency in benchmarks rather than guessing).
+- **Reproducibility:** Clear folder structure under `data/` and `benchmarks/` so the team can rerun tests consistently.
 
 ---
 
 ## 5. System Architecture
 
 ### 5.1 Technology Stack
-| Layer | Technology | Responsibility |
+| Layer | Technology | Role |
 | --- | --- | --- |
-| **Frontend** | React | Search box, real-time suggestion strip, prefix autocomplete UI, typo correction view, Naive vs. Optimized comparison panel, and performance dashboard |
-| **Backend** | Java + Spring Boot | REST APIs, dictionary loading, Trie autocomplete, Naive & Optimized Levenshtein DP engines, suggestion ranking, and per-query instrumentation |
-| **Data** | Word-frequency dictionary (`data/dictionary/`) | Stores dictionary words and their associated frequency counts across supported benchmark scales |
-| **Benchmarks** | Output artifacts (`benchmarks/results/`, `benchmarks/graphs/`) | Raw/aggregated measurements and latency / DP calculation plots |
+| **Frontend** | React + CSS | Search input, live suggestion list, suggestion selection, comparison view, and performance dashboard |
+| **Backend** | Python + FastAPI | REST API endpoints, dictionary loader, Naive & Optimized DP engines, ranking, and query metrics |
+| **Data** | Word-frequency files (`data/dictionary/`) | Stores dictionary words and their frequency counts |
+| **Benchmarks** | Output folder (`benchmarks/results/`, `benchmarks/graphs/`) | Stores measured benchmark files and generated performance graphs |
 
 ### 5.2 High-Level Data Flow
 
 ```mermaid
 flowchart LR
-    U["User"] --> FE["React Frontend"]
-    FE -- "REST API (Query, Mode, Threshold T)" --> API["Spring Boot REST Controllers"]
+    U["User"] --> FE["React + CSS Frontend"]
+    FE -- "REST API (query, mode, T)" --> API["Python + FastAPI Backend"]
     API --> SVC["Suggestion Service"]
-    SVC --> TRIE["Trie Engine (Prefix Autocomplete)"]
     SVC --> NAIVE["Naive Levenshtein DP (Full Matrix)"]
     SVC --> OPT["Optimized Levenshtein DP (Length Filter + Rolling Rows)"]
-    TRIE --> DICT["In-Memory Word-Frequency Dictionary"]
-    NAIVE --> DICT
+    NAIVE --> DICT["Word-Frequency Dictionary"]
     OPT --> DICT
-    TRIE --> RANK["Ranker (Distance asc, Frequency desc)"]
-    NAIVE --> RANK
+    NAIVE --> RANK["Ranker (Distance asc, Frequency desc)"]
     OPT --> RANK
     RANK --> API
-    API -- "JSON Suggestions + Metrics" --> FE
+    API -- "JSON (suggestions + metrics)" --> FE
 ```
 
-### 5.3 Planned Backend Components
-- **Controller Layer:** Exposes REST endpoints for suggestions, prefix autocomplete, algorithm comparison, dictionary metadata, and benchmark results.
-- **Service Layer:** Coordinates query normalization, delegates to Naive DP, Optimized DP, and/or Trie engines, collects execution metrics, and applies ranking rules.
-- **Algorithm Layer:**
-  - `Levenshtein` Naive DP (full matrix)
-  - `Levenshtein` Optimized DP (length-difference filter + rolling rows)
-  - `Trie` (prefix lookup and subtree completion)
-- **Repository / Loader Layer:** Loads word-frequency datasets from `data/dictionary/` into memory.
+### 5.3 Planned Backend Structure (Python + FastAPI)
+- **API routes:** Handle HTTP requests for live suggestions, algorithm comparison, dictionary info, and benchmark data.
+- **Algorithm module:** Contains `naive_levenshtein` (full matrix) and `optimized_levenshtein` (length filter + rolling rows).
+- **Suggestion & ranking service:** Runs the chosen algorithm, tracks DP calls and skipped candidates, and sorts results by `(distance ASC, frequency DESC)`.
+- **Dictionary loader:** Reads word-frequency files from `data/dictionary/` into memory when the server starts.
 
-### 5.4 Planned Frontend Components
-- **Search Bar & Suggestion Strip:** Captures input without auto-mutating it; displays ranked suggestions and handles click/keyboard selection.
-- **Mode & Parameter Controls:** Toggle between typo correction, prefix autocomplete, and edit threshold $T$ (with optional dictionary size selector if supported by the loaded backend dataset).
-- **Algorithm Comparison View:** Runs Naive vs. Optimized side-by-side and reports timing, DP calls, and candidate elimination.
-- **Performance Dashboard:** Loads measured benchmark outputs and displays latency, DP calculation graphs, memory, and Precision@5 summaries.
+### 5.4 Planned Frontend Structure (React + CSS)
+- **Search bar & suggestion strip:** Captures user typing without auto-replacing text and lets users click a suggestion to select it.
+- **Controls:** Choose algorithm (`Naive` or `Optimized`) and edit-distance threshold `T`.
+- **Comparison view:** Shows Naive vs. Optimized results and metrics side by side.
+- **Performance dashboard:** Displays benchmark summaries and graphs once real tests are complete.
 
-### 5.5 Planned REST API Surface
-*(Exact URLs, query parameters, and JSON schemas will be finalized during backend implementation.)*
+### 5.5 Planned REST API Endpoints
+*(Exact paths and JSON schemas will be finalized during backend implementation.)*
 
 | Capability | Purpose |
 | --- | --- |
-| Typo-correction suggestions | Accept query, algorithm mode (`naive` / `optimized`), threshold $T$, and limit $k$; return ranked suggestions and query metrics |
-| Prefix autocomplete | Accept prefix and limit $k$; return Trie-based word completions ranked by frequency |
-| Algorithm comparison | Accept query, threshold $T$, and limit $k$; execute both Naive and Optimized DP and return side-by-side results and metrics |
-| Dictionary info | Report currently loaded dictionary size and metadata |
-| Benchmark data | Serve measured summary metrics from `benchmarks/results/` for the dashboard |
+| Live suggestions | Takes `query`, `mode` (`naive` / `optimized`), threshold `T`, and limit `k`; returns ranked suggestions and query metrics |
+| Algorithm comparison | Runs both Naive and Optimized DP for the same `query` and `T`; returns both outputs and comparison metrics |
+| Dictionary info | Returns the active dictionary size and basic metadata |
+| Benchmark results | Serves saved real metrics from `benchmarks/results/` for the dashboard |
 
 ---
 
@@ -149,29 +134,29 @@ flowchart LR
 
 ```text
 AutoCorrect-Search-Suggestion-System/
-├── frontend/               # React web application (planned)
-├── backend/                # Java + Spring Boot REST API and algorithms (planned)
+├── frontend/               # React + CSS web app (planned)
+├── backend/                # Python + FastAPI backend (planned)
 ├── data/
-│   └── dictionary/         # Word and frequency datasets (1K–500K words)
+│   └── dictionary/         # Word and frequency datasets
 ├── benchmarks/
-│   ├── results/            # Measured benchmark outputs (no fabricated data)
-│   └── graphs/             # Latency and DP calculation plots
+│   ├── results/            # Raw & summary benchmark outputs (no fake data)
+│   └── graphs/             # Generated performance graphs
 ├── docs/
-│   ├── PROJECT_SPEC.md     # Project specification and architecture
-│   ├── ALGORITHM.md        # Algorithm explanations and recurrences
-│   ├── COMPLEXITY.md       # Time and space complexity analysis
-│   └── BENCHMARKS.md       # Benchmark methodology and metrics
-├── README.md               # Project overview
-└── .gitignore              # Ignore rules for Java, Maven, React, Node.js, IDEs
+│   ├── PROJECT_SPEC.md     # Project spec & architecture
+│   ├── ALGORITHM.md        # Levenshtein DP explanations
+│   ├── COMPLEXITY.md       # Time & space complexity analysis
+│   └── BENCHMARKS.md       # Benchmark methodology & empty table
+├── README.md               # Project introduction
+└── .gitignore              # Git ignore rules
 ```
 
 ---
 
-## 7. Team Milestones (Suggested Order)
+## 7. Team Milestones
 
-1. **Documentation & Structure** *(current phase)* — Repository layout and specifications agreed upon by the team.
-2. **Dictionary Preparation** — Prepare word-frequency dictionary files for sizes `1,000`, `10,000`, `50,000`, `100,000`, and `500,000`.
-3. **Backend Algorithms & APIs** — Implement Naive DP, Optimized DP, Trie, ranking, instrumentation, and Spring Boot REST endpoints.
-4. **Correctness Verification** — Verify that Optimized DP matches Naive DP for all queries within threshold $T$, and validate ranking tie-breaking and Trie behavior.
-5. **Frontend Application** — Build the React UI with live suggestions, selection, Naive vs. Optimized comparison, and performance dashboard.
-6. **Benchmarking & Reporting** — Execute the benchmark protocol (100+ queries per size, 5 repetitions), save raw/aggregated outputs in `benchmarks/results/`, and generate graphs in `benchmarks/graphs/`.
+1. **Documentation & Structure** *(current phase)* — Finalize folder layout and docs.
+2. **Dictionary Preparation** — Prepare word-frequency files for `1,000`, `10,000`, `50,000`, `100,000`, and `500,000` words.
+3. **Backend Implementation** — Build Naive DP, Optimized DP, ranking logic, metrics tracking, and FastAPI endpoints.
+4. **Correctness Testing** — Confirm Optimized DP gives the exact same results as Naive DP for all test queries within threshold `T`.
+5. **Frontend Implementation** — Build the React + CSS UI with live suggestions, comparison view, and dashboard.
+6. **Benchmarking & Graphs** — Run 100+ queries per size with 5 repetitions, save real results to `benchmarks/results/`, and generate graphs in `benchmarks/graphs/`.

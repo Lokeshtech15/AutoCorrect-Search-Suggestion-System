@@ -1,98 +1,96 @@
-# Benchmark Methodology: AutoCorrect – Real-Time Search Suggestion and Spelling Correction System
+# Benchmark Methodology
 
-> **Status:** Methodology defined. **No benchmarks have been executed yet and no results exist.** All result tables below are empty templates awaiting real measurements.
-
----
-
-## 1. Objectives
-
-The benchmark suite empirically evaluates and compares the **Naive Levenshtein DP** and **Optimized Levenshtein DP** engines (and, separately where relevant, **Trie** prefix autocomplete) to answer:
-
-1. How does query latency scale as dictionary size grows from 1,000 to 500,000 words?
-2. How many DP calculations and candidates are eliminated by length-difference filtering (`|len(query) - len(word)| > T`)?
-3. How much peak auxiliary memory is saved by switching from a full DP matrix to rolling rows?
-4. Does the system produce accurate top-5 spelling corrections as measured by **Precision@5**?
-5. Do Naive DP and Optimized DP return identical match sets and edit distances for every query under threshold $T$?
+> **Status:** Plan only. **No benchmarks have been run yet, and no results exist.** Never fill in invented or estimated numbers.
 
 ---
 
-## 2. Experimental Matrix
+## 1. Goals
 
-| Parameter | Specification |
+Our benchmarks compare **Naive Levenshtein DP** (full matrix) against **Optimized Levenshtein DP** (length filtering + rolling rows) to measure:
+
+1. How query latency grows as the dictionary increases from `1,000` to `500,000` words.
+2. How many DP calculations are avoided by length-based filtering (`|len(query) - len(word)| > T`).
+3. How much peak auxiliary memory is saved by rolling rows compared to a full 2D matrix.
+4. How accurate the top 5 suggestions are using **Precision@5**.
+5. Whether Naive DP and Optimized DP return identical matches and edit distances (≤ `T`).
+
+---
+
+## 2. Benchmark Setup
+
+| Setting | Requirement |
 | --- | --- |
-| **Dictionary Sizes ($N$)** | `1,000`, `10,000`, `50,000`, `100,000`, `500,000` words |
-| **Queries per Dictionary Size** | At least **100 queries** per size |
-| **Repetitions** | **5 repetitions** per configuration (dictionary size × algorithm) |
-| **Algorithms Compared** | Naive Levenshtein DP (full matrix) vs. Optimized Levenshtein DP (length filter + rolling rows); Trie recorded separately for prefix queries |
-| **Edit Distance Threshold ($T$)** | Fixed and recorded for every run (Naive and Optimized must always share the same $T$) |
-| **Top-$k$ Cutoff** | $k = 5$ (for ranking output and Precision@5) |
-| **Dictionary Format** | Words paired with their frequencies, stored under `data/dictionary/` |
+| **Dictionary sizes (`N`)** | `1,000`, `10,000`, `50,000`, `100,000`, and `500,000` words |
+| **Queries per size** | At least **100 queries** per dictionary size |
+| **Repetitions** | **5 repetitions** for each dictionary size and algorithm |
+| **Algorithms tested** | Naive Levenshtein DP vs. Optimized Levenshtein DP |
+| **Edit threshold (`T`)** | Same fixed value of `T` for both algorithms in every run (record `T` with results) |
+| **Top-`k` cutoff** | `k = 5` (used for Precision@5) |
+| **Dictionary format** | Words and their frequencies stored in `data/dictionary/` |
 
 ---
 
-## 3. Query Set Design
+## 3. Query Set Guidelines
 
-To ensure fair and representative evaluation across all five dictionary sizes:
-
-- Prepare a query set containing **at least 100 queries per dictionary size** with known intended target word(s) so Precision@5 can be computed objectively.
-- Include a documented mix of realistic input categories (e.g., exact valid words, single-character typos such as insertion/deletion/substitution, multi-character typos within $T$, out-of-threshold words, and incomplete prefixes for separate Trie autocomplete testing).
-- Keep the exact same query list and threshold $T$ when comparing Naive DP and Optimized DP at a given dictionary size.
-- Record the query set source/generation parameters alongside the benchmark output files.
-
----
-
-## 4. Execution Protocol
-
-To keep timings reproducible and minimize noise on the JVM:
-
-1. **Record Environment Details:** Capture CPU model, core count, RAM, OS version, Java (JDK) version, JVM flags (e.g., heap size), and Spring Boot version.
-2. **Load Dictionary Cleanly:** Load only the target dictionary size $N$ (with word frequencies) prior to timing. Exclude startup/file I/O time from query latency measurements.
-3. **Warm-up Phase:** Run a warm-up pass before recording timings so JVM JIT compilation and class loading do not skew the first repetition.
-4. **Measured Repetitions:** Execute **5 full repetitions** of the query workload (100+ queries each) for Naive DP and 5 for Optimized DP.
-5. **Isolate Memory Measurement:** Track peak auxiliary memory allocated/used during query execution (e.g., DP matrix vs. rolling rows, plus any candidate collection) using a consistent method across both implementations. Note any GC runs or instrumentation overhead.
-6. **Correctness Check:** Verify that for every query, Optimized DP yields the exact same candidate words, edit distances ($\le T$), and ranked order as Naive DP.
-7. **Save Raw & Aggregated Data:** Store per-repetition raw outputs and aggregated summary statistics under `benchmarks/results/`.
+- Prepare at least **100 queries** for each dictionary size.
+- Store the expected target word(s) for each query so **Precision@5** can be calculated objectively.
+- Include a realistic mix of inputs, such as:
+  - Exact valid words
+  - Single-letter typos (insertions, deletions, substitutions)
+  - Multi-letter typos within threshold `T`
+  - Words with no close match within `T`
+- Use the **exact same query list** when comparing Naive DP and Optimized DP at a given dictionary size.
 
 ---
 
-## 5. Metrics Definitions
+## 4. How to Run a Fair Benchmark
 
-| Metric | Definition | Unit |
+1. **Record machine & Python details:** CPU, RAM, OS, Python version, and FastAPI version (if timing via API).
+2. **Load dictionary once before timing:** Keep file reading time separate from query latency.
+3. **Run a small warm-up:** Run a few unmeasured queries first so initial setup overhead doesn't skew repetition 1.
+4. **Execute 5 repetitions:** Time the full query set (100+ queries) 5 times for Naive DP and 5 times for Optimized DP.
+5. **Measure auxiliary memory consistently:** Record peak extra memory used during query execution (e.g., using Python's `tracemalloc`) separately from static dictionary memory.
+6. **Verify correctness:** Confirm that Optimized DP returns the exact same words, edit distances, and ranking order as Naive DP for every query.
+7. **Save real outputs:** Save raw per-repetition logs and summary averages under `benchmarks/results/`.
+
+---
+
+## 5. Metrics Defined
+
+| Metric | What It Measures | Unit |
 | --- | --- | --- |
-| **Average Query Latency** | Mean elapsed wall-clock time per query across all queries in a repetition, then summarized across the 5 repetitions (report mean and standard deviation / spread) | ms (or µs) |
-| **DP Calculations** | Number of full Levenshtein distance computations invoked per query (`N` for Naive; `K <= N` for Optimized) | count / query |
-| **Candidates Eliminated** | Number (and percentage) of dictionary words skipped by the length-difference filter: $N - K$, and $\frac{N - K}{N} \times 100\%$ | count & % |
-| **Peak Auxiliary Memory** | Maximum extra working memory required during a single query's DP computation (and ranking structure), separate from static dictionary storage | bytes / KB / MB |
-| **Precision@5** | Fraction of queries for which the expected target word appears in (or fraction of top-5 returned suggestions that are relevant to) the top-5 ranked results, evaluated consistently across the labeled query set | score in `[0.0, 1.0]` (or %) |
+| **Latency** | Average time per query across the query set and 5 repetitions (also record spread/std dev) | ms (or µs) |
+| **DP Calculations** | Average number of Levenshtein DP comparisons run per query (`N` for Naive; `K <= N` for Optimized) | count / query |
+| **Candidates Eliminated** | Words skipped by the length filter: `N - K` (and percentage `(N - K) / N * 100%`) | count & % |
+| **Peak Auxiliary Memory** | Highest extra working memory used during query execution (DP table/rows and result list), excluding the loaded dictionary | bytes / KB / MB |
+| **Precision@5** | How accurately the top 5 returned suggestions match the expected answer(s) across all labeled queries | score `0.0–1.0` (or `%`) |
 
-> **Formula note for Precision@5:** Document explicitly in the result metadata which convention is used when executing the benchmark:
-> - **Top-1 Target Hit Rate@5** (single expected correction per typo query): $\frac{1}{|Q|} \sum_{q \in Q} \mathbf{1}[\text{target}(q) \in \text{top}_5(q)]$, or
-> - **Multi-Relevant Precision@5** (set of relevant suggestions per query): $\frac{1}{|Q|} \sum_{q \in Q} \frac{|\text{top}_5(q) \cap \text{relevant}(q)|}{5}$.
+> **Precision@5 note:** When saving results, note which standard definition was used:
+> - **Hit Rate@5** (one expected word per typo query): fraction of queries where the expected word appears in the top 5 suggestions.
+> - **Multi-relevant Precision@5** (multiple valid words per query): average of `(number of relevant words in top 5) / 5`.
 
 ---
 
-## 6. Planned Result Storage & Graphs
+## 6. Output Files and Graphs
 
-### 6.1 Directory Layout
 ```text
 benchmarks/
-├── results/    # Raw per-repetition CSV/JSON logs and aggregated summary tables
-└── graphs/     # Rendered plots comparing Naive vs. Optimized DP
+├── results/    # Raw and summary CSV/JSON benchmark outputs (no fake data)
+└── graphs/     # Performance graphs generated from real benchmark results
 ```
 
-### 6.2 Required Graphs (`benchmarks/graphs/`)
-1. **Average Query Latency vs. Dictionary Size** — Comparing Naive DP and Optimized DP across `1,000`, `10,000`, `50,000`, `100,000`, and `500,000` words (with error bars across the 5 repetitions).
-2. **DP Calculations vs. Dictionary Size** — Comparing Naive DP ($N$ calculations) against Optimized DP ($K$ calculations after length-difference filtering).
-
-*(Additional optional plots such as Candidates Eliminated %, Peak Auxiliary Memory, and Precision@5 may also be generated once real data is collected.)*
+### Planned Graphs (`benchmarks/graphs/`)
+1. **Average Latency vs. Dictionary Size** (Naive DP vs. Optimized DP across `1,000` to `500,000` words).
+2. **DP Calculations vs. Dictionary Size** (Naive DP vs. Optimized DP showing comparisons saved by length filtering).
+3. *(Optional)* **Candidates Eliminated (%)** and **Peak Auxiliary Memory** comparison charts.
 
 ---
 
 ## 7. Results Template *(Pending Execution)*
 
-Do **not** fill this table until real benchmark runs are completed and saved to `benchmarks/results/`.
+Leave empty until real benchmarks are executed and saved in `benchmarks/results/`.
 
-| Dictionary Size ($N$) | Algorithm | Queries | Repetitions | Avg Latency | DP Calculations | Candidates Eliminated | Peak Aux Memory | Precision@5 |
+| Dictionary Size (`N`) | Algorithm | Queries | Repetitions | Avg Latency | DP Calculations | Candidates Eliminated | Peak Aux Memory | Precision@5 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1,000 | Naive DP | TBD (≥100) | 5 | — | — | — | — | — |
 | 1,000 | Optimized DP | TBD (≥100) | 5 | — | — | — | — | — |

@@ -1,42 +1,48 @@
-# Algorithms: AutoCorrect – Real-Time Search Suggestion and Spelling Correction System
+# Algorithms: Levenshtein Edit Distance (Dynamic Programming)
 
-This document describes the core algorithms and data structures planned for the system:
+This document gives a simple, beginner-friendly explanation of the algorithms used in our AutoCorrect system:
 
-1. **Levenshtein Edit Distance (Dynamic Programming)**
-2. **Naive DP Implementation** (Baseline)
-3. **Optimized DP Implementation** (Length-Difference Pruning + Rolling Rows)
-4. **Trie (Prefix Tree)** for prefix-based autocomplete
+1. **Levenshtein Edit Distance** (the core idea and DP recurrence)
+2. **Naive Levenshtein DP** (complete 2D matrix baseline)
+3. **Optimized Levenshtein DP** (length-based filtering + rolling rows)
 
-For asymptotic analysis, see [COMPLEXITY.md](./COMPLEXITY.md).
+For time and space complexity, see [COMPLEXITY.md](./COMPLEXITY.md).
 
 ---
 
-## 1. Levenshtein Edit Distance (Dynamic Programming)
+## 1. What Is Levenshtein Edit Distance?
 
-### 1.1 Definition
-Given two strings $a = a_1 a_2 \dots a_m$ (the **query**, of length $m$) and $b = b_1 b_2 \dots b_n$ (a **dictionary word**, of length $n$), the **Levenshtein Edit Distance** $d(a, b)$ is the minimum number of single-character edit operations needed to transform $a$ into $b$.
+**Levenshtein Edit Distance** measures how different two words are by counting the **minimum number of single-character edits** needed to change one word (`a`) into another word (`b`).
 
-The three allowed operations (each with unit cost `1`) are:
-- **Insertion:** Insert one character into $a$.
-- **Deletion:** Delete one character from $a$.
-- **Substitution:** Replace one character of $a$ with a different character (cost `0` if characters already match).
+There are three allowed edits (each costs `1`):
+- **Insertion:** Add one letter (e.g., `cat` → `cart`).
+- **Deletion:** Remove one letter (e.g., `cart` → `cat`).
+- **Substitution:** Replace one letter with another (e.g., `cat` → `bat`).
 
-### 1.2 DP State
-Let $dp[i][j]$ be the minimum edit distance required to transform the prefix $a[1..i]$ (first $i$ characters of $a$) into the prefix $b[1..j]$ (first $j$ characters of $b$), where $0 \le i \le m$ and $0 \le j \le n$.
+If two letters are already the same, the cost is `0` (no edit needed).
 
-### 1.3 Base Cases
-Transforming a string into an empty string requires deleting all its characters; transforming an empty string into a string requires inserting all its characters:
+**Simple example:** `kitten` → `sitting` takes **3** edits:
+1. Substitute `k` → `s` (`sitten`)
+2. Substitute `e` → `i` (`sittin`)
+3. Insert `g` (`sitting`)
 
-$$
-dp[i][0] = i \quad \text{for all } 0 \le i \le m
-$$
+---
 
-$$
-dp[0][j] = j \quad \text{for all } 0 \le j \le n
-$$
+## 2. Dynamic Programming Formulation
 
-### 1.4 Recurrence Relation
-For every $1 \le i \le m$ and $1 \le j \le n$:
+Let `a` be the user's query (length `m`) and `b` be a dictionary word (length `n`).
+
+### 2.1 DP State
+Define `dp[i][j]` as the minimum edit distance needed to turn the first `i` letters of `a` into the first `j` letters of `b`, where `0 <= i <= m` and `0 <= j <= n`.
+
+### 2.2 Base Cases
+- Turning `i` letters into an empty string requires `i` deletions:
+  $$dp[i][0] = i \quad (0 \le i \le m)$$
+- Turning an empty string into `j` letters requires `j` insertions:
+  $$dp[0][j] = j \quad (0 \le j \le n)$$
+
+### 2.3 Recurrence Relation
+For every `i` from `1` to `m` and `j` from `1` to `n`:
 
 $$
 cost(i, j) =
@@ -55,38 +61,44 @@ dp[i - 1][j - 1] + cost(i, j) & \text{(Match or Substitution)}
 \end{cases}
 $$
 
-The final Levenshtein distance between $a$ and $b$ is stored at $dp[m][n]$.
+The final answer — the edit distance between the full words `a` and `b` — is stored at `dp[m][n]`.
 
 ---
 
-## 2. Naive Implementation (Baseline)
+## 3. Naive Levenshtein DP (Baseline)
 
-### 2.1 Strategy
-The Naive implementation serves as the unoptimized baseline for both correctness verification and performance benchmarking:
+### How It Works
+1. Take the user's query `q` and maximum edit threshold `T`.
+2. Loop through **every single word** in the dictionary (no words are skipped).
+3. For each dictionary word `w`, create a **complete 2D matrix** of size `(m + 1) × (n + 1)`.
+4. Fill in every cell of the matrix using the recurrence above.
+5. Read the distance at `dp[m][n]`. Keep the word if `distance <= T`.
+6. Sort kept words by **edit distance ascending**, then **word frequency descending**.
 
-1. Iterate through **every** word $w$ in the dictionary $D$ ($|D| = N$).
-2. For each word $w$, allocate a **complete** 2D matrix $dp$ of dimensions $(m + 1) \times (n + 1)$, where $m = |q|$ and $n = |w|$.
-3. Fill the entire matrix using the base cases and recurrence relation above.
-4. Read the exact distance $d(q, w) = dp[m][n]$.
-5. Rank all evaluated candidates by lowest edit distance first, then highest word frequency first (filtering to threshold $T$ if requested for display consistency).
-
-### 2.2 Conceptual Pseudocode
+### Pseudocode
 
 ```text
-function NAIVE_SUGGEST(query, dictionary, maxThreshold T, limit k):
+function NAIVE_SUGGEST(query, dictionary, threshold T, limit k):
     results = []
+    dp_calls = 0
+
     for each (word, frequency) in dictionary:
         distance = LEVENSHTEIN_FULL_MATRIX(query, word)
+        dp_calls += 1
         if distance <= T:
             results.append((word, distance, frequency))
+
     sort results by (distance ASC, frequency DESC, word ASC)
-    return first k items of results
+    return first k items of results, dp_calls
 
 function LEVENSHTEIN_FULL_MATRIX(a, b):
-    m = length(a), n = length(b)
-    dp = new matrix[m + 1][n + 1]
+    m = length(a)
+    n = length(b)
+    dp = new 2D matrix with (m + 1) rows and (n + 1) columns
+
     for i from 0 to m: dp[i][0] = i
     for j from 0 to n: dp[0][j] = j
+
     for i from 1 to m:
         for j from 1 to n:
             cost = 0 if a[i] == b[j] else 1
@@ -95,75 +107,71 @@ function LEVENSHTEIN_FULL_MATRIX(a, b):
                 dp[i][j - 1] + 1,
                 dp[i - 1][j - 1] + cost
             )
+
     return dp[m][n]
 ```
 
-### 2.3 Drawbacks
-- Performs a full DP evaluation for every single word in the dictionary, even when lengths make it mathematically impossible for the word to be within threshold $T$.
-- Allocates an $(m + 1) \times (n + 1)$ matrix per comparison, creating unnecessary auxiliary memory usage and allocation/garbage-collection overhead at large dictionary sizes (e.g., 100,000–500,000 words).
+### Why It Is Slow / Memory-Heavy
+- Runs the full DP calculation on **every** word in the dictionary, even words that are way too short or way too long to match within `T`.
+- Allocates a full `(m + 1) × (n + 1)` matrix for every single word comparison.
 
 ---
 
-## 3. Optimized Implementation
+## 4. Optimized Levenshtein DP
 
-The Optimized implementation retains **exact** edit distance results for all words within threshold $T$ while reducing both DP computations and auxiliary memory through two techniques:
+The Optimized version gives the **exact same answers** as Naive DP (for all words with edit distance ≤ `T`), but uses two simple improvements to run faster and use less memory.
 
-### 3.1 Optimization 1: Length-Difference Filtering
-Every insertion or deletion changes string length by 1, while a substitution leaves string length unchanged. Therefore, the length difference is a strict lower bound on the Levenshtein edit distance:
+### Improvement 1: Length-Based Candidate Filtering
+Every insertion or deletion changes a word's length by `1`. A substitution does not change the length at all. That means the edit distance between `query` and `word` can **never** be smaller than the difference in their lengths:
 
-$$
-d(q, w) \ge \big|\,|q| - |w|\,\big|
-$$
+$$d(q, w) \ge \big|\,|q| - |w|\,\big|$$
 
-Consequently, for a configured maximum edit distance threshold $T$:
+So if the maximum edit threshold is `T`:
 
-$$
-\text{If } \big|\,|q| - |w|\,\big| > T, \quad \text{then } d(q, w) > T
-$$
+> **Rule:** If `|len(query) - len(word)| > T`, skip the word immediately without running DP.
 
-Such words are **immediately excluded** without running Dynamic Programming.
+**Simple example:** If the user types `"apple"` (length 5) and `T = 2`, any word shorter than 3 letters or longer than 7 letters is guaranteed to have edit distance > 2, so we safely eliminate it in one simple subtraction.
 
-- **Exactness guarantee:** Pruning never discards a valid match whose true edit distance is $\le T$.
-- **Effectiveness:** Eliminates a large fraction of dictionary words in $O(1)$ per word, especially for short/medium thresholds (e.g., $T = 1$ or $T = 2$).
+### Improvement 2: Rolling Rows (Memory Optimization)
+Look at the recurrence again: to compute row `i`, we only need values from:
+- the **previous row** (`i - 1`), and
+- the **current row** (`i`) so far.
 
-### 3.2 Optimization 2: Rolling Rows (Space-Optimized DP)
-In the recurrence relation, computing row $i$ depends **only** on:
-- The previous row $i - 1$ (`prev[j]` and `prev[j - 1]`), and
-- The current row $i$ (`curr[j - 1]`).
+We never look back at rows `i - 2`, `i - 3`, etc. So instead of keeping the whole 2D matrix, we only keep **two 1D arrays**: `prev` and `curr`. After finishing a row, we swap them and reuse the arrays for the next row.
 
-Earlier rows ($0, \dots, i - 2$) are never needed again. Therefore, instead of maintaining all $m + 1$ rows simultaneously, we maintain only **two 1D arrays** (`prev` and `curr`) and swap their references after each row completes.
+Making the arrays the length of the shorter word keeps extra memory even smaller (`min(m, n) + 1`).
 
-To minimize auxiliary memory even further, we can iterate so that the row width matches the shorter string, keeping working memory proportional to $\min(m, n) + 1$.
-
-### 3.3 Conceptual Pseudocode
+### Pseudocode
 
 ```text
-function OPTIMIZED_SUGGEST(query, dictionary, maxThreshold T, limit k):
+function OPTIMIZED_SUGGEST(query, dictionary, threshold T, limit k):
     results = []
-    eliminatedCount = 0
-    dpCalculations = 0
+    dp_calls = 0
+    eliminated = 0
     m = length(query)
 
     for each (word, frequency) in dictionary:
         n = length(word)
         if abs(m - n) > T:
-            eliminatedCount += 1
+            eliminated += 1
             continue
 
         distance = LEVENSHTEIN_ROLLING_ROWS(query, word)
-        dpCalculations += 1
+        dp_calls += 1
         if distance <= T:
             results.append((word, distance, frequency))
 
     sort results by (distance ASC, frequency DESC, word ASC)
-    return first k items of results, plus metrics
+    return first k items of results, dp_calls, eliminated
 
 function LEVENSHTEIN_ROLLING_ROWS(a, b):
     if length(a) < length(b):
-        swap(a, b)           // ensure row arrays use the shorter string length
-    m = length(a), n = length(b)
+        swap(a, b)             // keep row arrays sized to the shorter word
+    m = length(a)
+    n = length(b)
+
     prev = [0, 1, 2, ..., n]
-    curr = new array[n + 1]
+    curr = new 1D array of size (n + 1)
 
     for i from 1 to m:
         curr[0] = i
@@ -179,71 +187,26 @@ function LEVENSHTEIN_ROLLING_ROWS(a, b):
     return prev[n]
 ```
 
-*(In implementation, `prev` and `curr` can also be pre-allocated/reused across candidate comparisons within a query to avoid repeated per-word allocations.)*
+*(When implementing in Python, `prev` and `curr` can also be reused across candidate comparisons to reduce repeated list creation.)*
 
-### 3.4 Key Difference Summary
-| Aspect | Naive DP | Optimized DP |
+---
+
+## 5. Side-by-Side Summary
+
+| Feature | Naive DP | Optimized DP |
 | --- | --- | --- |
-| Candidate filtering | None (evaluates all $N$ words) | Excludes words with $\|\|q\| - \|w\|\| > T$ |
-| DP matrix layout | Full $(m + 1) \times (n + 1)$ matrix | Two rolling 1D rows of length $\min(m, n) + 1$ |
-| Exactness for $d \le T$ | Exact | Exact (mathematically lossless pruning) |
-| DP calculations per query | $N$ | $K \le N$ (surviving candidates only) |
+| Words checked | All `N` words | Only words where `\|len(query) - len(word)\| <= T` |
+| DP memory layout | Full `(m + 1) × (n + 1)` matrix | Two 1D rolling rows of length `min(m, n) + 1` |
+| DP calls per query | Always `N` | `K` (where `K <= N`) |
+| Results for distance `<= T` | Exact | Exact (same words and distances) |
 
 ---
 
-## 4. Trie (Prefix Tree) for Autocomplete
+## 6. Ranking and User Input Rule
 
-### 4.1 Role in This System
-The Trie provides **prefix-based autocomplete** for incomplete words (for example, typing `"prog"` surfaces `"program"`, `"programming"`, `"progress"`).
+Both algorithms rank matching words (`distance <= T`) the same way:
+1. **Edit distance ascending** (closest matches first).
+2. **Word frequency descending** (more popular words win ties).
+3. **Alphabetical order ascending** (optional tie-breaker if both distance and frequency are equal).
 
-> **Important architectural rule:** The Trie is an **additional feature**, **not** a replacement for the Levenshtein DP spelling correction engine. If a user misspells a word early in the string (e.g., `"prgogram"` or `"accomodate"`), a strict Trie prefix traversal fails or navigates into the wrong subtree; the DP engine handles those typo-correction cases.
-
-### 4.2 Data Structure
-Each node in the Trie represents a prefix of one or more dictionary words and typically stores:
-- `children`: mapping from character to child node (e.g., fixed array of size $|\Sigma|$ or hash/compact map).
-- `isEndOfWord`: boolean indicating whether the prefix forms a valid dictionary word.
-- `frequency`: word frequency (meaningful when `isEndOfWord` is true).
-
-### 4.3 Operations
-1. **Insert `(word, frequency)`:**
-   - Start at the root. For each character $c$ in `word`, follow the child edge for $c$ (creating a new node if absent).
-   - At the final character's node, mark `isEndOfWord = true` and store `frequency`.
-2. **Prefix Lookup `(prefix)`:**
-   - Start at the root and traverse character by character along `prefix`.
-   - If any character edge is missing, return an empty suggestion list immediately.
-3. **Collect Completions (Subtree Traversal):**
-   - From the node corresponding to `prefix`, perform DFS/BFS to collect all descendant nodes where `isEndOfWord == true` along with their words and frequencies.
-   - Rank collected completions by highest word frequency first (with alphabetical order as a deterministic tie-breaker) and return the top $k$ results.
-
-### 4.4 Conceptual Pseudocode
-
-```text
-function TRIE_AUTOCOMPLETE(root, prefix, limit k):
-    node = root
-    for each char c in prefix:
-        if c not in node.children:
-            return []
-        node = node.children[c]
-
-    matches = []
-    DFS_COLLECT(node, prefix, matches)
-    sort matches by (frequency DESC, word ASC)
-    return first k items of matches
-
-function DFS_COLLECT(node, currentWord, matches):
-    if node.isEndOfWord:
-        matches.append((currentWord, node.frequency))
-    for each (c, child) in node.children:
-        DFS_COLLECT(child, currentWord + c, matches)
-```
-
----
-
-## 5. Suggestion Ranking
-
-For typo-correction results returned by either Naive DP or Optimized DP:
-1. **Lowest edit distance first** (`distance` ascending).
-2. **Highest word frequency first** (`frequency` descending) when edit distances tie.
-3. **Alphabetical order** (`word` ascending) if both distance and frequency tie.
-
-Ranking is strictly read-only with respect to the user's input: suggestions are displayed for selection and never overwrite the input box automatically.
+Suggestions are **never** inserted automatically — the user's input stays untouched until the user chooses a suggestion.
