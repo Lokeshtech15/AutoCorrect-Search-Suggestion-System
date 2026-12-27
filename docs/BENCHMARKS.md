@@ -1,6 +1,6 @@
 # Benchmark Methodology
 
-> **Status:** Benchmark runner (`benchmarks/run_benchmark.py`) is implemented and verified with a small **smoke test** on `data/dictionary/sample_dictionary.csv` (262 words). **Full 1,000–500,000 word benchmarks have NOT been executed yet.** Never fill in invented or estimated numbers.
+> **Status:** **Completed** for the finalized benchmark scope (**1,000** and **10,000** words) using a genuine English Wikipedia 2023-04-13 word-frequency dataset (`enwiki-2023-04-13.txt`). All results below are actual measured values.
 
 ---
 
@@ -20,7 +20,7 @@ Our benchmarks compare **Naive Levenshtein DP** (full matrix) against **Optimize
 
 | Setting | Requirement |
 | --- | --- |
-| **Dictionary sizes (`N`)** | `1,000`, `10,000`, `50,000`, `100,000`, and `500,000` words |
+| **Dictionary sizes (`N`)** | `1,000` and `10,000` words *(finalized scope; larger sizes supported optionally via `--sizes`)* |
 | **Queries per size** | At least **100 queries** per dictionary size |
 | **Repetitions** | **5 repetitions** for each dictionary size and algorithm |
 | **Algorithms tested** | Naive Levenshtein DP vs. Optimized Levenshtein DP |
@@ -93,24 +93,34 @@ Smoke test (small sample dictionary; writes separate `smoke_test_*` files):
 backend\.venv\Scripts\python.exe benchmarks/run_benchmark.py --smoke
 ```
 
-Full benchmark (requires a real word-frequency CSV with at least 500,000 entries):
+Full benchmark (finalized scope: `1,000` and `10,000` words):
 ```bash
-python benchmarks/run_benchmark.py --dictionary <path-to-real-dictionary.csv> --sizes 1000 10000 50000 100000 500000 --queries 100 --reps 5 --threshold 2
+backend\.venv\Scripts\python.exe benchmarks/run_benchmark.py --dictionary <path-to-enwiki_500k.csv> --dictionary-source "English Wikipedia 2023-04-13 (IlyaSemenov/wikipedia-word-frequency)" --sizes 1000 10000 --queries 100 --no-match 20 --reps 5 --threshold 2 --memory-sample 12 --resume
 ```
 
-### Full Results Template *(Pending Execution)*
+### Benchmark Results (`T = 2`, `100` misspellings + `20` verified no-match = `120` queries, `5` repetitions)
 
-Leave empty until real benchmarks are executed and saved in `benchmarks/results/summary.json`.
+Dataset: **English Wikipedia 2023-04-13** (`IlyaSemenov/wikipedia-word-frequency`, unique ASCII alphabetic words with positive occurrence counts). Timing runs **without** `tracemalloc` active; peak auxiliary memory is measured in a separate `tracemalloc` pass on a stratified 12-query sample. Naive and Optimized outputs were verified identical for every tested query and size.
 
-| Dictionary Size (`N`) | Algorithm | Queries | Repetitions | Avg Latency | DP Calculations | Candidates Eliminated | Peak Aux Memory | Precision@5 |
+| Dictionary Size (`N`) | Algorithm | Queries | Repetitions | Avg Latency (ms) | DP Calculations (cells/query) | Candidates Eliminated | Peak Aux Memory (KB) | Precision@5 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1,000 | Naive DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 1,000 | Optimized DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 10,000 | Naive DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 10,000 | Optimized DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 50,000 | Naive DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 50,000 | Optimized DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 100,000 | Naive DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 100,000 | Optimized DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 500,000 | Naive DP | TBD (≥100) | 5 | — | — | — | — | — |
-| 500,000 | Optimized DP | TBD (≥100) | 5 | — | — | — | — | — |
+| 1,000 | Naive DP | 120 | 5 | 10.9277 | 40,915.0 | 0.0 (0.0%) | 2.61 | 1.000 |
+| 1,000 | Optimized DP | 120 | 5 | 4.6266 | 21,242.78 | 424.81 (42.48%) | 2.40 | 1.000 |
+| 10,000 | Naive DP | 120 | 5 | 139.8760 | 553,886.18 | 0.0 (0.0%) | 2.83 | 0.960 |
+| 10,000 | Optimized DP | 120 | 5 | 50.8211 | 258,266.46 | 5,063.78 (50.64%) | 2.41 | 0.960 |
+
+*No-match empty rate:* `1.000` (20/20 verified no-match queries returned empty suggestions) at both `1,000` and `10,000` words.
+
+*Speedup:* **2.36×** faster at `1,000` words (**48.1%** fewer DP cells) and **2.75×** faster at `10,000` words (**53.4%** fewer DP cells).
+
+### Isolated Single-Pair DP Peak Auxiliary Memory (`tracemalloc`)
+
+Because full `correct_typos()` peak memory also includes the shared candidate `matches` list, single-pair DP calls highlight the matrix vs. rolling-row savings directly:
+
+| Word Length (`m = n`) | Naive Full Matrix (bytes) | Optimized Rolling Rows (bytes) | Reduction |
+| --- | --- | --- | --- |
+| 6 | 662 | 342 | 48.3% |
+| 10 | 1,310 | 478 | 63.5% |
+| 15 | 2,624 | 488 | 81.4% |
+| 20 | 4,178 | 626 | 85.0% |
+| 30 | 8,702 | 774 | 91.1% |

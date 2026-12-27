@@ -1,0 +1,5 @@
+dictionary_size,algorithm,mode,repetition,queries,misspelling_queries,no_match_queries,avg_latency_ms,total_wall_seconds,avg_dp_calls,avg_dp_cells,avg_candidates_eliminated,eliminated_pct,precision_at_5,no_match_empty_rate
+262,Naive DP,naive,1,30,24,6,3.2811,0.099,262.0,13961.37,0.0,0.0,1.0,1.0
+262,Naive DP,naive,2,30,24,6,3.4683,0.104,262.0,13961.37,0.0,0.0,1.0,1.0
+262,Optimized DP,optimized,1,30,24,6,1.5568,0.047,154.83,7942.83,107.17,40.9,1.0,1.0
+262,Optimized DP,optimized,2,30,24,6,1.5421,0.046,154.83,7942.83,107.17,40.9,1.0,1.0

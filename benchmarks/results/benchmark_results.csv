@@ -1,0 +1,5 @@
+dictionary_size,algorithm,mode,queries,misspelling_queries,no_match_queries,repetitions,threshold,avg_latency_ms,latency_std_ms,min_latency_ms,max_latency_ms,avg_dp_calls,avg_dp_cells,avg_candidates_eliminated,eliminated_pct,peak_aux_memory_kb,memory_queries_sampled,precision_at_5,no_match_empty_rate
+1000,Naive DP,naive,120,100,20,5,2,10.9277,0.3204,10.5335,11.4875,1000.0,40915.0,0.0,0.0,2.61,12,1.0,1.0
+1000,Optimized DP,optimized,120,100,20,5,2,4.6266,0.2252,4.4166,5.0122,575.19,21242.78,424.81,42.48,2.4,12,1.0,1.0
+10000,Naive DP,naive,120,100,20,5,2,139.876,5.8367,134.9421,150.1626,10000.0,553886.18,0.0,0.0,2.83,12,0.96,1.0
+10000,Optimized DP,optimized,120,100,20,5,2,50.8211,0.251,50.447,51.1763,4936.22,258266.46,5063.78,50.64,2.41,12,0.96,1.0
