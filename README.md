@@ -21,7 +21,7 @@ A **ShopSmart** demo e-commerce storefront powered by **AutoCorrect**, demonstra
   - Live suggestions with ~200 ms debounce directly below the search input (max 5, no auto-replace, no "Did you mean?", click/Enter/Arrow keys/Escape)
   - `"How AutoCorrect Search Works"` section and `"Algorithm Performance"` section with live Naive vs. Optimized DP comparison and pending benchmark status panel
 - **Demo product catalogue** (`backend/products.py`, `data/products/products.csv` — 24 illustrative products with keywords)
-- **Dictionary-backed suggestion engine** (`backend/dictionary.py`, `data/dictionary/dictionary_5000.csv` — **5,000 unique words** combining all 262 preserved project words with genuine frequencies from the Google Web Trillion Word Corpus; missing product keywords are indexed separately using actual catalogue occurrence counts without modifying the 5,000-word dictionary)
+- **Dictionary-backed suggestion engine** (`backend/dictionary.py`, `data/dictionary/dictionary_10000.csv` — **10,000 unique e-commerce search terms** built from official product taxonomies + genuine English Wikipedia 2023-04-13 frequencies + all 262 preserved starter words)
 - **Levenshtein Edit Distance DP** (`backend/algorithms.py`):
   - `levenshtein_distance_naive()` — complete 2D DP matrix
   - `levenshtein_distance_optimized()` — rolling 1D rows
@@ -71,6 +71,7 @@ AutoCorrect-Search-Suggestion-System/
 │   └── test_autocorrect.py
 ├── data/
 │   ├── dictionary/
+│   │   ├── dictionary_10000.csv
 │   │   ├── dictionary_5000.csv
 │   │   └── sample_dictionary.csv
 │   └── products/
@@ -176,7 +177,7 @@ No fake dictionary entries or fabricated benchmark numbers are generated. See [d
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
    - **Health Check Path:** `/health`
    - **Environment Variables:**
-     - `DICTIONARY_PATH` = `../data/dictionary/dictionary_5000.csv` (configured in `render.yaml`)
+     - `DICTIONARY_PATH` = `../data/dictionary/dictionary_10000.csv` (configured in `render.yaml`)
      - `PRODUCTS_PATH` = `../data/products/products.csv` (configured in `render.yaml`)
      - `CORS_ORIGINS` = your Vercel frontend URL (e.g. `https://auto-correct-search-suggestion-syst.vercel.app`)
 
@@ -195,13 +196,21 @@ No fake dictionary entries or fabricated benchmark numbers are generated. See [d
 
 ## Dataset Attribution
 
-The expanded dictionary (`data/dictionary/dictionary_5000.csv`, **5,000 unique words**) was built from:
+The active e-commerce dictionary (`data/dictionary/dictionary_10000.csv`, **10,000 unique terms**) was built from genuine public datasets with no invented or duplicate words:
 
-- **Google Web Trillion Word Corpus (via Peter Norvig's `count_1w.txt`):** https://norvig.com/ngrams/count_1w.txt (derived from Google's Web 1T 5-gram corpus, unigram counts).
-- **Project starter words (`data/dictionary/sample_dictionary.csv`):** All **262** original words are preserved:
-  - **257** matched the corpus and use their genuine Google Web occurrence counts.
-  - **5** modern technical/product terms not present in the 2006 corpus (`fastapi`, `github`, `nodejs`, `spotify`, `vercel`) retain their original positive frequencies from `sample_dictionary.csv`.
-- Remaining **4,738** entries are the highest-frequency clean ASCII alphabetic English words from `count_1w.txt` (single-letter tokens restricted to `a` and `i`). All 5,000 entries are unique, lowercase, deduplicated, and have strictly positive integer frequencies.
+- **Google Product Taxonomy (2021-09-21):** https://www.google.com/basepages/producttype/taxonomy.en-US.txt
+- **Shopify Standard Product Taxonomy** (`categories.txt`, `attributes.txt`, `attribute_values.txt`): https://github.com/Shopify/product-taxonomy
+- **Meta / Facebook Product Categories** (`en_US.txt`): https://www.facebook.com/products/categories/en_US.txt
+- **English Wikipedia Word Frequencies (2023-04-13):** https://github.com/IlyaSemenov/wikipedia-word-frequency
+- **ShopSmart starter vocabulary & product terms:** All **262** words from `data/dictionary/sample_dictionary.csv` and single-word terms from `data/products/products.csv` are preserved.
+
+**Frequency method:**
+- **9,999 / 10,000 terms (99.99%)** use their genuine English Wikipedia 2023-04-13 occurrence counts.
+- **9,879 / 10,000 terms (98.79%)** appear directly in the Google, Shopify, or Meta product taxonomies.
+- **1 term (`fastapi`)** is absent from the 2023 Wikipedia dump and retains its original positive count (`12,600`) from `sample_dictionary.csv`.
+- All 10,000 entries are lowercase, deduplicated, ASCII alphabetic, and have strictly positive integer frequencies.
+
+*(The earlier `data/dictionary/dictionary_5000.csv` dataset derived from Peter Norvig's Google Web Trillion Word Corpus `count_1w.txt` is kept in the repository for historical reference.)*
 
 ---
 

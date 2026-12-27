@@ -136,12 +136,13 @@ class TestSuggestionEngine(unittest.TestCase):
         self.assertEqual(correction["suggestions"], [])
         self.assertEqual(correction["metrics"]["dp_calls"], 0)
 
-    def test_expanded_dictionary_has_5000_unique_words(self):
+    def test_expanded_dictionary_has_10000_unique_words(self):
         entries = load_dictionary()
-        self.assertEqual(len(entries), 5000)
+        self.assertEqual(len(entries), 10000)
 
         words = [entry.word for entry in entries]
-        self.assertEqual(len(set(words)), 5000)
+        self.assertEqual(len(set(words)), 10000)
+        self.assertTrue(all(bool(word.strip()) for word in words))
         self.assertTrue(all(entry.frequency > 0 for entry in entries))
 
         sample_path = (
@@ -155,13 +156,13 @@ class TestSuggestionEngine(unittest.TestCase):
         self.assertTrue({e.word for e in sample_entries}.issubset(set(words)))
 
     def test_deployed_dictionary_path_resolution(self):
-        render_path = _resolve_dictionary_path("../data/dictionary/dictionary_5000.csv")
+        render_path = _resolve_dictionary_path("../data/dictionary/dictionary_10000.csv")
         self.assertTrue(render_path.is_file())
-        self.assertEqual(len(load_dictionary(render_path)), 5000)
+        self.assertEqual(len(load_dictionary(render_path)), 10000)
 
-        repo_rel_path = _resolve_dictionary_path("data/dictionary/dictionary_5000.csv")
+        repo_rel_path = _resolve_dictionary_path("data/dictionary/dictionary_10000.csv")
         self.assertTrue(repo_rel_path.is_file())
-        self.assertEqual(len(load_dictionary(repo_rel_path)), 5000)
+        self.assertEqual(len(load_dictionary(repo_rel_path)), 10000)
 
 
 class TestAPI(unittest.TestCase):
@@ -178,28 +179,36 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(health.status_code, 200)
         body = health.json()
         self.assertEqual(body["status"], "ok")
-        self.assertEqual(body["dictionary_size"], 5000)
-        self.assertEqual(body["dictionary_file"], "dictionary_5000.csv")
-        self.assertEqual(body["dictionary_kind"], "expanded")
+        self.assertEqual(body["dictionary_size"], 10000)
+        self.assertEqual(body["dictionary_file"], "dictionary_10000.csv")
+        self.assertEqual(body["dictionary_kind"], "ecommerce_expanded")
 
     def test_suggest_prefix(self):
         res = self.client.get("/api/suggest", params={"query": "ama"})
         self.assertEqual(res.status_code, 200)
         body = res.json()
         self.assertEqual(body["query"], "ama")
+        self.assertEqual(body["dictionary_size"], 10000)
         self.assertLessEqual(len(body["suggestions"]), 5)
         words = [item["word"] for item in body["suggestions"]]
         self.assertIn("amazon", words)
         self.assertIn("amazing", words)
-        self.assertIn("amaze", words)
         self.assertEqual(body["suggestions"][0]["type"], "prefix")
+
+        # Verify 'amaze' is present and returned when typing its more specific prefix
+        amaze_res = self.client.get("/api/suggest", params={"query": "amaz"})
+        self.assertEqual(amaze_res.status_code, 200)
+        amaze_words = [item["word"] for item in amaze_res.json()["suggestions"]]
+        self.assertIn("amazon", amaze_words)
+        self.assertIn("amazing", amaze_words)
+        self.assertIn("amaze", amaze_words)
 
     def test_suggest_typo_correction(self):
         res = self.client.get("/api/suggest", params={"query": "amazom"})
         self.assertEqual(res.status_code, 200)
         body = res.json()
         self.assertEqual(body["query"], "amazom")
-        self.assertEqual(body["dictionary_size"], 5000)
+        self.assertEqual(body["dictionary_size"], 10000)
         self.assertGreaterEqual(len(body["suggestions"]), 1)
         first = body["suggestions"][0]
         self.assertEqual(first["word"], "amazon")
@@ -291,6 +300,10 @@ class TestAPI(unittest.TestCase):
             "iphnoe": ("iphone", 2),
             "headphnes": ("headphones", 1),
             "samsng": ("samsung", 1),
+            "lapotp": ("laptop", 2),
+            "keybord": ("keyboard", 1),
+            "smatwatch": ("smartwatch", 1),
+            "earbads": ("earbuds", 1),
             "amazom": ("amazon", 1),
         }
         for typo, (word, dist) in expected.items():
@@ -299,11 +312,17 @@ class TestAPI(unittest.TestCase):
                 naive = self.client.get("/api/suggest", params={"query": typo, "mode": "naive"})
                 self.assertEqual(opt.status_code, 200)
                 self.assertEqual(naive.status_code, 200)
+                self.assertEqual(opt.json()["dictionary_size"], 10000)
                 self.assertEqual(opt.json()["suggestions"], naive.json()["suggestions"])
                 first = opt.json()["suggestions"][0]
                 self.assertEqual(first["word"], word)
                 self.assertEqual(first["edit_distance"], dist)
                 self.assertEqual(first["type"], "correction")
+
+                # Suggested term returns relevant product catalogue matches
+                products_res = self.client.get("/api/products", params={"query": first["word"]})
+                self.assertEqual(products_res.status_code, 200)
+                self.assertGreaterEqual(products_res.json()["total"], 1)
 
 
 if __name__ == "__main__":

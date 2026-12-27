@@ -10,7 +10,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.13.5
       - key: DICTIONARY_PATH
-        value: ../data/dictionary/dictionary_5000.csv
+        value: ../data/dictionary/dictionary_10000.csv
       - key: PRODUCTS_PATH
         value: ../data/products/products.csv
       - key: CORS_ORIGINS

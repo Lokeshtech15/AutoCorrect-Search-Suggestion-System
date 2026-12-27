@@ -23,7 +23,7 @@ AlgorithmMode = Literal["naive", "optimized"]
 DEFAULT_THRESHOLD = 2
 DEFAULT_LIMIT = 5
 DEFAULT_DICTIONARY_PATH = (
-    Path(__file__).resolve().parent.parent / "data" / "dictionary" / "dictionary_5000.csv"
+    Path(__file__).resolve().parent.parent / "data" / "dictionary" / "dictionary_10000.csv"
 )
 
 

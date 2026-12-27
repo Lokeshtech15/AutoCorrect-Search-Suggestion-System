@@ -100,6 +100,8 @@ def health():
     filename_lower = dictionary_path.name.lower()
     if "sample" in filename_lower:
         dictionary_kind = "sample"
+    elif dictionary_path.name == "dictionary_10000.csv":
+        dictionary_kind = "ecommerce_expanded"
     elif dictionary_path.name == "dictionary_5000.csv":
         dictionary_kind = "expanded"
     else:
