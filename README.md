@@ -1,12 +1,27 @@
 # AutoCorrect – Real-Time Search Suggestion and Spelling Correction System
 
-A web application that displays helpful word suggestions automatically as users type — similar to a modern search suggestion bar. It uses **Python + FastAPI** on the backend, **React + CSS** on the frontend, and compares **Naive** vs. **Optimized** **Levenshtein Edit Distance (Dynamic Programming)**.
+A **ShopSmart** demo e-commerce storefront powered by **AutoCorrect**, demonstrating real-time word suggestions and spelling correction as users search for products. It uses **Python + FastAPI** on the backend, **React + CSS** on the frontend, and compares **Naive** vs. **Optimized** **Levenshtein Edit Distance (Dynamic Programming)**.
+
+---
+
+## Live Deployment
+
+- **Frontend (Vercel):** https://auto-correct-search-suggestion-syst.vercel.app/
+- **Backend API (Render):** https://autocorrect-api-wwqx.onrender.com
 
 ---
 
 ## Completed Features
 
-- **Dictionary-backed suggestion engine** (`backend/dictionary.py`, `data/dictionary/dictionary_5000.csv` — **5,000 unique words** combining all 262 preserved project words with genuine frequencies from the Google Web Trillion Word Corpus)
+- **ShopSmart e-commerce storefront** (`frontend/`) powered by AutoCorrect search:
+  - White & soft-purple/blue responsive layout (desktop & mobile)
+  - Sticky header with ShopSmart branding (*Powered by AutoCorrect*), prominent search bar, category nav, live API status pill, and cart drawer with item count
+  - 24 demo products across 6 categories (`Smartphones`, `Laptops`, `Headphones`, `Smart Watches`, `Accessories`, `Home & Kitchen`) with INR sample prices and local SVG product illustrations (no external broken images)
+  - Category filtering, product search, price sorting (Low to High / High to Low), and local demo cart state (no login, payments, or real orders)
+  - Live suggestions with ~200 ms debounce directly below the search input (max 5, no auto-replace, no "Did you mean?", click/Enter/Arrow keys/Escape)
+  - `"How AutoCorrect Search Works"` section and `"Algorithm Performance"` section with live Naive vs. Optimized DP comparison and pending benchmark status panel
+- **Demo product catalogue** (`backend/products.py`, `data/products/products.csv` — 24 illustrative products with keywords)
+- **Dictionary-backed suggestion engine** (`backend/dictionary.py`, `data/dictionary/dictionary_5000.csv` — **5,000 unique words** combining all 262 preserved project words with genuine frequencies from the Google Web Trillion Word Corpus; missing product keywords are indexed separately using actual catalogue occurrence counts without modifying the 5,000-word dictionary)
 - **Levenshtein Edit Distance DP** (`backend/algorithms.py`):
   - `levenshtein_distance_naive()` — complete 2D DP matrix
   - `levenshtein_distance_optimized()` — rolling 1D rows
@@ -15,16 +30,10 @@ A web application that displays helpful word suggestions automatically as users 
 - **Typo correction** with threshold `T = 2` (default) ranked by edit distance ascending, then word frequency descending (top 5 suggestions, never auto-replaces input)
 - **FastAPI REST API** (`backend/main.py`):
   - `GET /` — API status
-  - `GET /health` — health check + active dictionary size
-  - `GET /api/suggest?query=amazom` — suggestions + live query metrics (`mode`, `threshold`, `limit` optional)
+  - `GET /health` — health check + actual dictionary size + product count
+  - `GET /api/suggest?query=iphnoe` — suggestions + live query metrics (`mode`, `threshold`, `limit` optional)
+  - `GET /api/products?query=iphone` — search, filter (`category`), and sort (`price_asc` / `price_desc`) demo products
   - `GET /api/benchmarks` — serves real saved summary JSON (reports `pending` until full benchmarks are run)
-- **React + CSS web interface** (`frontend/`):
-  - White & soft-purple responsive design (desktop & mobile)
-  - Live suggestions with ~200 ms debounce directly below the search box
-  - Keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`) and click-to-select
-  - No auto-replace, no chatbot messages, no "Did you mean?" labels
-  - Algorithm toggle (`Optimized DP` / `Naive DP`) and live side-by-side comparison panel
-  - Loading states, error handling, and benchmark status section
 - **Automated unit & API tests** (`backend/test_autocorrect.py`)
 - **Benchmark runner & graph generator** (`benchmarks/run_benchmark.py`) with smoke test verified
 - **Deployment configs** for **Vercel** (frontend) and **Render** (backend)
@@ -36,6 +45,7 @@ A web application that displays helpful word suggestions automatically as users 
 ```text
 AutoCorrect-Search-Suggestion-System/
 ├── frontend/
+│   ├── public/images/          # 24 local SVG product illustrations
 │   ├── src/
 │   │   ├── api/autocorrectApi.js
 │   │   ├── components/
@@ -56,12 +66,15 @@ AutoCorrect-Search-Suggestion-System/
 │   ├── algorithms.py
 │   ├── dictionary.py
 │   ├── main.py
+│   ├── products.py
 │   ├── requirements.txt
 │   └── test_autocorrect.py
 ├── data/
-│   └── dictionary/
-│       ├── dictionary_5000.csv
-│       └── sample_dictionary.csv
+│   ├── dictionary/
+│   │   ├── dictionary_5000.csv
+│   │   └── sample_dictionary.csv
+│   └── products/
+│       └── products.csv
 ├── benchmarks/
 │   ├── graphs/
 │   ├── results/
@@ -164,7 +177,8 @@ No fake dictionary entries or fabricated benchmark numbers are generated. See [d
    - **Health Check Path:** `/health`
    - **Environment Variables:**
      - `DICTIONARY_PATH` = `../data/dictionary/dictionary_5000.csv` (configured in `render.yaml`)
-     - `CORS_ORIGINS` = your Vercel frontend URL (e.g. `https://your-app.vercel.app`)
+     - `PRODUCTS_PATH` = `../data/products/products.csv` (configured in `render.yaml`)
+     - `CORS_ORIGINS` = your Vercel frontend URL (e.g. `https://auto-correct-search-suggestion-syst.vercel.app`)
 
 ### Frontend on Vercel
 1. In Vercel, import the GitHub repository.

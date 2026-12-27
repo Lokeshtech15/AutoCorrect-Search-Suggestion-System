@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Apple Watch Series 9">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef2f2"/>
+      <stop offset="100%" stop-color="#f5f3ff"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#312e81" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <circle cx="330" cy="58" r="68" fill="#7c3aed" opacity="0.09"/>
+  <circle cx="64" cy="252" r="82" fill="#7c3aed" opacity="0.07"/>
+  <g filter="url(#sh)">
+    <rect x="172" y="34" width="56" height="74" rx="14" fill="#334155"/>
+    <rect x="172" y="192" width="56" height="74" rx="14" fill="#334155"/>
+    <rect x="148" y="92" width="104" height="116" rx="28" fill="#1e1b4b"/><rect x="157" y="101" width="86" height="98" rx="21" fill="#312e81"/>
+    <line x1="200" y1="150" x2="200" y2="120" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <line x1="200" y1="150" x2="224" y2="162" stroke="#a78bfa" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="200" cy="150" r="5" fill="#ffffff"/>
+    <rect x="254" y="132" width="9" height="26" rx="4" fill="#1e1b4b"/></g>
+</svg>

@@ -86,12 +86,23 @@ def load_dictionary(csv_path: str | Path = DEFAULT_DICTIONARY_PATH) -> list[Dict
 class SuggestionEngine:
     """Provides prefix suggestions and DP-based typo corrections."""
 
-    def __init__(self, entries: list[DictionaryEntry]) -> None:
+    def __init__(
+        self,
+        entries: list[DictionaryEntry],
+        extra_terms: list[DictionaryEntry] | None = None,
+    ) -> None:
         self.entries = list(entries)
+        self.extra_terms = list(extra_terms) if extra_terms else []
+        self._search_entries = self.entries + self.extra_terms
 
     @property
     def size(self) -> int:
+        """Size of the primary word-frequency dictionary."""
         return len(self.entries)
+
+    @property
+    def extra_terms_count(self) -> int:
+        return len(self.extra_terms)
 
     def prefix_suggestions(self, query: str, limit: int = DEFAULT_LIMIT) -> list[dict]:
         """Return lightweight prefix matches using Python ``startswith()``."""
@@ -100,7 +111,7 @@ class SuggestionEngine:
             return []
 
         matches = [
-            entry for entry in self.entries if entry.word.startswith(normalized)
+            entry for entry in self._search_entries if entry.word.startswith(normalized)
         ]
         matches.sort(key=lambda entry: (-entry.frequency, entry.word))
 
@@ -154,7 +165,7 @@ class SuggestionEngine:
         matches: list[tuple[int, int, str]] = []
         query_len = len(normalized)
 
-        for entry in self.entries:
+        for entry in self._search_entries:
             word = entry.word
 
             if mode == "optimized":

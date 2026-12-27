@@ -6,7 +6,7 @@ export default function PerformanceSection({
   benchmarkData,
   benchmarkError,
 }) {
-  const [compareInput, setCompareInput] = useState(defaultQuery || "amazom");
+  const [compareInput, setCompareInput] = useState(defaultQuery || "iphnoe");
   const [comparison, setComparison] = useState(null);
   const [isComparing, setIsComparing] = useState(false);
   const [compareError, setCompareError] = useState("");
@@ -54,23 +54,23 @@ export default function PerformanceSection({
     benchmarkData.results.length > 0;
 
   return (
-    <section id="performance" className="section section-alt">
+    <section id="performance" className="info-section alt">
       <div className="container">
         <div className="section-heading">
-          <h2>Algorithm performance comparison</h2>
+          <h2>Algorithm Performance</h2>
           <p>
             Compare Naive DP (full matrix) against Optimized DP (length
-            filtering + rolling rows) on live queries and view benchmark status.
+            filtering + rolling rows) using live queries and real benchmark
+            status.
           </p>
         </div>
 
-        {/* Live side-by-side comparison */}
         <div className="comparison-panel">
           <div className="comparison-toolbar">
             <div>
               <h3>Live Naive vs. Optimized comparison</h3>
               <p>
-                Runs both engines on the exact same query and threshold (T = 2).
+                Executes both DP implementations on the exact same query (T = 2).
               </p>
             </div>
             <form className="compare-controls" onSubmit={handleCompare}>
@@ -79,7 +79,7 @@ export default function PerformanceSection({
                 className="compare-input"
                 value={compareInput}
                 onChange={(event) => setCompareInput(event.target.value)}
-                placeholder="e.g. amazom"
+                placeholder="e.g. iphnoe"
                 aria-label="Query to compare"
               />
               <button
@@ -93,8 +93,8 @@ export default function PerformanceSection({
           </div>
 
           {compareError && (
-            <div className="error-banner" role="alert">
-              <span>{compareError}</span>
+            <div className="inline-error" role="alert">
+              {compareError}
             </div>
           )}
 
@@ -137,7 +137,7 @@ export default function PerformanceSection({
                 <div className="algo-card optimized">
                   <div className="algo-card-header">
                     <h4>Optimized Levenshtein DP</h4>
-                    <span className="algo-tag">Length Filter + Rolling Rows</span>
+                    <span className="algo-tag">Filter + Rolling Rows</span>
                   </div>
                   <div className="algo-stat-list">
                     <div className="algo-stat">
@@ -171,8 +171,8 @@ export default function PerformanceSection({
               <div className="comparison-note">
                 <span>
                   DP recurrence cells reduced by <strong>{cellsSaved}%</strong>{" "}
-                  for <code>{comparison.optimized.query}</code> (dictionary size{" "}
-                  {comparison.optimized.dictionary_size.toLocaleString()}).
+                  for <code>{comparison.optimized.query}</code> (dictionary:{" "}
+                  {comparison.optimized.dictionary_size.toLocaleString()} words).
                 </span>
                 {sameResults && (
                   <span className="match-badge">
@@ -185,31 +185,30 @@ export default function PerformanceSection({
             <p
               style={{
                 margin: 0,
-                fontSize: "0.9rem",
+                fontSize: "0.88rem",
                 color: "var(--text-muted)",
               }}
             >
-              Click <strong>Compare</strong> to measure both implementations live
-              against the running FastAPI backend.
+              Try comparing <code>iphnoe</code>, <code>headphnes</code>, or{" "}
+              <code>samsng</code> to inspect live DP cell reduction.
             </p>
           )}
         </div>
 
-        {/* Full benchmark summary panel */}
         <div className="comparison-panel" style={{ marginBottom: 0 }}>
           <div className="comparison-toolbar">
             <div>
               <h3>Benchmark suite status</h3>
               <p>
-                Planned sizes: 1,000, 10,000, 50,000, 100,000, and 500,000 words
-                (100+ queries, 5 repetitions).
+                Planned dictionary sizes: 1,000, 10,000, 50,000, 100,000, and
+                500,000 words (100+ queries, 5 repetitions).
               </p>
             </div>
           </div>
 
           {benchmarkError ? (
-            <div className="error-banner" role="alert">
-              <span>{benchmarkError}</span>
+            <div className="inline-error" role="alert">
+              {benchmarkError}
             </div>
           ) : hasBenchmarkResults ? (
             <div className="table-wrap">
@@ -239,29 +238,13 @@ export default function PerformanceSection({
                   ))}
                 </tbody>
               </table>
-              {benchmarkData.status !== "complete" && (
-                <p
-                  style={{
-                    marginTop: "12px",
-                    marginBottom: 0,
-                    fontSize: "0.84rem",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  Note: Displayed values come from a{" "}
-                  <strong>{benchmarkData.dataset_kind || "partial"}</strong> run.
-                  Full 1,000–500,000 word benchmarks remain pending until run
-                  with a real large dictionary.
-                </p>
-              )}
             </div>
           ) : (
             <div className="pending-card">
               <h4>Full benchmark results pending</h4>
               <p>
-                No benchmark measurements are displayed yet to avoid placeholder
-                or fabricated numbers. Run the script below with a real
-                word-frequency CSV dictionary to populate results and graphs:
+                No benchmark measurements are fabricated or displayed as final
+                until the full suite is executed on a real large dictionary:
               </p>
               <pre>
                 {benchmarkData?.command ||

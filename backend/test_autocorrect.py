@@ -20,7 +20,8 @@ from dictionary import (  # noqa: E402
     SuggestionEngine,
     load_dictionary,
 )
-from main import _resolve_dictionary_path, app  # noqa: E402
+from main import _resolve_dictionary_path, _resolve_project_path, app  # noqa: E402
+from products import DEFAULT_PRODUCTS_PATH, load_products  # noqa: E402
 
 
 class TestLevenshteinAlgorithms(unittest.TestCase):
@@ -233,6 +234,76 @@ class TestAPI(unittest.TestCase):
         body = res.json()
         self.assertIn("status", body)
         self.assertIn("results", body)
+
+    def test_product_catalogue_loads_and_resolves_for_render(self):
+        products = load_products(DEFAULT_PRODUCTS_PATH)
+        self.assertEqual(len(products), 24)
+        categories = {p.category for p in products}
+        self.assertEqual(
+            categories,
+            {
+                "Smartphones",
+                "Laptops",
+                "Headphones",
+                "Smart Watches",
+                "Accessories",
+                "Home & Kitchen",
+            },
+        )
+        render_products_path = _resolve_project_path(
+            "../data/products/products.csv", DEFAULT_PRODUCTS_PATH
+        )
+        self.assertTrue(render_products_path.is_file())
+        self.assertEqual(len(load_products(render_products_path)), 24)
+
+    def test_products_endpoint_search_filter_and_sort(self):
+        all_res = self.client.get("/api/products")
+        self.assertEqual(all_res.status_code, 200)
+        all_body = all_res.json()
+        self.assertEqual(all_body["total"], 24)
+        self.assertTrue(all_body["is_demo_catalogue"])
+
+        iphone_res = self.client.get("/api/products", params={"query": "iphone"})
+        self.assertEqual(iphone_res.status_code, 200)
+        self.assertGreaterEqual(iphone_res.json()["total"], 1)
+        self.assertIn("iPhone", iphone_res.json()["products"][0]["name"])
+
+        cat_res = self.client.get(
+            "/api/products",
+            params={"category": "Laptops", "sort": "price_asc"},
+        )
+        self.assertEqual(cat_res.status_code, 200)
+        laptops = cat_res.json()["products"]
+        self.assertEqual(len(laptops), 4)
+        prices = [p["price"] for p in laptops]
+        self.assertEqual(prices, sorted(prices))
+
+        desc_res = self.client.get("/api/products", params={"sort": "price_desc"})
+        self.assertEqual(desc_res.status_code, 200)
+        all_prices = [p["price"] for p in desc_res.json()["products"]]
+        self.assertEqual(all_prices, sorted(all_prices, reverse=True))
+
+        invalid_sort = self.client.get("/api/products", params={"sort": "unknown"})
+        self.assertEqual(invalid_sort.status_code, 400)
+
+    def test_ecommerce_typo_corrections_and_consistency(self):
+        expected = {
+            "iphnoe": ("iphone", 2),
+            "headphnes": ("headphones", 1),
+            "samsng": ("samsung", 1),
+            "amazom": ("amazon", 1),
+        }
+        for typo, (word, dist) in expected.items():
+            with self.subTest(typo=typo):
+                opt = self.client.get("/api/suggest", params={"query": typo, "mode": "optimized"})
+                naive = self.client.get("/api/suggest", params={"query": typo, "mode": "naive"})
+                self.assertEqual(opt.status_code, 200)
+                self.assertEqual(naive.status_code, 200)
+                self.assertEqual(opt.json()["suggestions"], naive.json()["suggestions"])
+                first = opt.json()["suggestions"][0]
+                self.assertEqual(first["word"], word)
+                self.assertEqual(first["edit_distance"], dist)
+                self.assertEqual(first["type"], "correction")
 
 
 if __name__ == "__main__":

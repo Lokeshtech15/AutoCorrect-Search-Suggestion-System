@@ -49,6 +49,15 @@ export async function compareAlgorithms(query, threshold = 2, limit = 5) {
   return { naive, optimized };
 }
 
+export function fetchProducts(query = "", category = "All", sort = "featured") {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("query", query.trim());
+  if (category && category !== "All") params.set("category", category);
+  if (sort) params.set("sort", sort);
+  const qs = params.toString();
+  return requestJson(qs ? `/api/products?${qs}` : "/api/products");
+}
+
 export function fetchBenchmarks() {
   return requestJson("/api/benchmarks");
 }

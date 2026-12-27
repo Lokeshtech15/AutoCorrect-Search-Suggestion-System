@@ -1,0 +1,25 @@
+id,name,category,price,description,keywords,image_url
+p01,Apple iPhone 15 Pro,Smartphones,134900,"6.1-inch OLED display, titanium design, triple camera system, and all-day battery.","iphone smartphone apple mobile phone ios 5g",/images/p01.svg
+p02,Samsung Galaxy S24 Ultra,Smartphones,129999,"6.8-inch QHD+ display, built-in stylus, pro-grade zoom camera, and fast charging.","samsung galaxy smartphone android mobile phone s24",/images/p02.svg
+p03,Google Pixel 8,Smartphones,75999,"Compact OLED smartphone with clean Android experience and computational photography.","google pixel smartphone android mobile phone camera",/images/p03.svg
+p04,OnePlus 12R,Smartphones,39999,"High-refresh AMOLED display, rapid charging support, and smooth everyday performance.","oneplus smartphone android mobile phone fast charging",/images/p04.svg
+p05,Apple MacBook Air M3,Laptops,114900,"Slim 13-inch lightweight laptop with silent fanless design and crisp Liquid Retina display.","macbook laptop apple computer ultrabook notebook",/images/p05.svg
+p06,Dell XPS 13 Laptop,Laptops,109990,"Borderless InfinityEdge display housed in a machined aluminum compact chassis.","dell xps laptop computer notebook windows ultrabook",/images/p06.svg
+p07,Lenovo ThinkPad X1 Carbon,Laptops,139900,"Business-grade ultrabook featuring a tactile keyboard and durable carbon-fiber build.","lenovo thinkpad laptop computer keyboard business windows",/images/p07.svg
+p08,ASUS Zenbook 14 OLED,Laptops,89990,"Vibrant 14-inch OLED laptop built for productivity, coding, and travel.","asus zenbook laptop computer oled notebook coding",/images/p08.svg
+p09,Sony WH-1000XM5 Headphones,Headphones,29990,"Over-ear wireless headphones with adaptive noise cancellation and plush ear cushions.","sony headphones wireless audio bluetooth noise cancelling",/images/p09.svg
+p10,Apple AirPods Pro,Headphones,24900,"In-ear wireless earbuds with active noise cancellation and compact charging case.","apple airpods earbuds headphones wireless audio bluetooth",/images/p10.svg
+p11,Bose QuietComfort Earbuds,Headphones,19990,"Comfortable wireless earbuds tuned for balanced sound and quiet commuting.","bose earbuds headphones wireless audio noise cancelling",/images/p11.svg
+p12,JBL Live 770NC Headphones,Headphones,12999,"Foldable over-ear wireless headphones with deep bass and multi-point Bluetooth.","jbl headphones wireless audio bluetooth bass",/images/p12.svg
+p13,Apple Watch Series 9,Smart Watches,41900,"Bright always-on display smartwatch for fitness tracking, timers, and notifications.","apple watch smartwatch watches wearable fitness",/images/p13.svg
+p14,Samsung Galaxy Watch 6,Smart Watches,26999,"Circular AMOLED smartwatch with sleep insights, workout tracking, and NFC.","samsung galaxy watch smartwatch watches wearable android",/images/p14.svg
+p15,Garmin Venu 3 Smartwatch,Smart Watches,44990,"GPS fitness smartwatch with detailed training metrics and multi-day battery life.","garmin venu watch smartwatch watches gps fitness",/images/p15.svg
+p16,Amazfit Balance Smartwatch,Smart Watches,21999,"Lightweight everyday smartwatch with metallic bezel and crisp dual-band GPS.","amazfit watch smartwatch watches wearable gps",/images/p16.svg
+p17,Logitech MX Mechanical Keyboard,Accessories,14995,"Low-profile wireless mechanical keyboard with smart backlighting and tactile keys.","logitech mechanical keyboard accessories wireless typing",/images/p17.svg
+p18,Logitech MX Master 3S Mouse,Accessories,8995,"Ergonomic wireless productivity mouse with quiet clicks and precision scroll wheel.","logitech mouse accessories wireless ergonomic desktop",/images/p18.svg
+p19,Anker 65W USB-C Charger,Accessories,3499,"Compact fast wall charger suitable for phones, tablets, and slim laptops.","anker charger accessories usb adapter fast power",/images/p19.svg
+p20,Samsung 27-inch Monitor,Accessories,21499,"Crisp QHD IPS desktop monitor with slim bezels and eye-comfort mode.","samsung monitor display screen accessories desktop",/images/p20.svg
+p21,Amazon Echo Dot Smart Speaker,Home & Kitchen,5499,"Compact smart speaker with voice control for music, timers, and room routines.","amazon echo speaker smart home kitchen assistant audio",/images/p21.svg
+p22,Nespresso Coffee Maker,Home & Kitchen,18900,"Compact single-serve espresso machine for quick morning coffee brewing.","nespresso coffee maker machine kitchen home espresso",/images/p22.svg
+p23,Prestige Electric Kettle,Home & Kitchen,1799,"Stainless steel electric kettle with rapid boil and auto shut-off protection.","prestige electric kettle water boil kitchen home",/images/p23.svg
+p24,Bosch QuietMix Blender,Home & Kitchen,6499,"Powerful countertop blender designed for smoothies, sauces, and kitchen prep.","bosch blender mixer kitchen home smoothie appliance",/images/p24.svg

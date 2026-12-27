@@ -2,32 +2,50 @@ export default function HowItWorks() {
   const steps = [
     {
       number: "1",
-      title: "Prefix Matching",
+      title: "User enters a product search query",
       description:
-        "For incomplete words such as 'ama', the backend matches dictionary words with Python startswith() and ranks them by word frequency.",
+        "As you type in the ShopSmart search bar, queries are debounced by 200 ms before calling the FastAPI backend.",
     },
     {
       number: "2",
-      title: "Levenshtein Edit Distance",
+      title: "Prefix matching for incomplete words",
       description:
-        "When a word contains a typo like 'amazom', dynamic programming counts the minimum insertions, deletions, and substitutions to match dictionary words within threshold T = 2.",
+        "Partial words like 'ama' match dictionary and product terms with Python startswith() ranked by word frequency.",
     },
     {
       number: "3",
-      title: "Length Filter & Rolling Rows",
+      title: "Levenshtein DP detects spelling mistakes",
       description:
-        "The optimized engine skips candidates where |len(query) - len(word)| > T and replaces the full 2D matrix with two rolling 1D rows to save memory.",
+        "Misspellings like 'iphnoe', 'headphnes', and 'samsng' are scored with dynamic programming edit distance (T = 2).",
+    },
+    {
+      number: "4",
+      title: "Length filtering removes impossible candidates",
+      description:
+        "Candidates where |len(query) - len(word)| > T are skipped immediately without running the DP recurrence.",
+    },
+    {
+      number: "5",
+      title: "Rolling rows optimize memory consumption",
+      description:
+        "The optimized DP engine keeps only two 1D rows instead of allocating a complete 2D matrix per comparison.",
+    },
+    {
+      number: "6",
+      title: "Ranked by distance and frequency",
+      description:
+        "Top five suggestions are ordered by lowest edit distance first, then highest word frequency descending.",
     },
   ];
 
   return (
-    <section id="how-it-works" className="section">
+    <section id="how-it-works" className="info-section">
       <div className="container">
         <div className="section-heading">
-          <h2>How the correction engine works</h2>
+          <h2>How AutoCorrect Search Works</h2>
           <p>
-            Suggestions stay non-intrusive beneath the search box — your input
-            only changes when you choose a word.
+            Every suggestion in the ShopSmart search bar comes directly from our
+            Python FastAPI backend and Levenshtein Edit Distance algorithms.
           </p>
         </div>
 

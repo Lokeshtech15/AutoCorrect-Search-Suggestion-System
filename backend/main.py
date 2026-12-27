@@ -12,6 +12,12 @@ from dictionary import (
     SuggestionEngine,
     load_dictionary,
 )
+from products import (
+    DEFAULT_PRODUCTS_PATH,
+    ProductCatalog,
+    extract_extra_product_terms,
+    load_products,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BENCHMARK_SUMMARY_PATH = REPO_ROOT / "benchmarks" / "results" / "summary.json"
@@ -31,9 +37,9 @@ def _get_cors_origins() -> list[str]:
     return origins or DEFAULT_CORS_ORIGINS
 
 
-def _resolve_dictionary_path(raw_path: str | None) -> Path:
+def _resolve_project_path(raw_path: str | None, default_path: Path) -> Path:
     if not raw_path or not raw_path.strip():
-        return DEFAULT_DICTIONARY_PATH
+        return default_path
 
     candidate = Path(raw_path.strip())
     if candidate.is_absolute() or candidate.is_file():
@@ -50,9 +56,21 @@ def _resolve_dictionary_path(raw_path: str | None) -> Path:
     return candidate
 
 
+def _resolve_dictionary_path(raw_path: str | None) -> Path:
+    return _resolve_project_path(raw_path, DEFAULT_DICTIONARY_PATH)
+
+
 dictionary_path = _resolve_dictionary_path(os.getenv("DICTIONARY_PATH"))
 dictionary_entries = load_dictionary(dictionary_path)
-suggestion_engine = SuggestionEngine(dictionary_entries)
+products_path = _resolve_project_path(os.getenv("PRODUCTS_PATH"), DEFAULT_PRODUCTS_PATH)
+product_list = load_products(products_path)
+product_catalog = ProductCatalog(product_list)
+extra_product_terms = extract_extra_product_terms(
+    product_list, {entry.word for entry in dictionary_entries}
+)
+suggestion_engine = SuggestionEngine(
+    dictionary_entries, extra_terms=extra_product_terms
+)
 
 app = FastAPI(
     title="AutoCorrect API",
@@ -92,6 +110,40 @@ def health():
         "dictionary_size": suggestion_engine.size,
         "dictionary_file": dictionary_path.name,
         "dictionary_kind": dictionary_kind,
+        "product_count": product_catalog.size,
+        "extra_product_terms": suggestion_engine.extra_terms_count,
+    }
+
+
+@app.get("/api/products")
+def get_products(
+    query: str = Query(default="", max_length=80, description="Product search query"),
+    category: str = Query(default="", max_length=60, description="Category filter"),
+    sort: str = Query(
+        default="featured",
+        description="Sort order: 'featured', 'price_asc', or 'price_desc'",
+    ),
+):
+    normalized_sort = sort.lower().strip()
+    if normalized_sort not in ("featured", "price_asc", "price_desc"):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid sort option. Use 'featured', 'price_asc', or 'price_desc'.",
+        )
+
+    matched = product_catalog.search(
+        query=query,
+        category=category,
+        sort=normalized_sort,
+    )
+    return {
+        "query": query,
+        "category": category or "All",
+        "sort": normalized_sort,
+        "total": len(matched),
+        "is_demo_catalogue": True,
+        "categories": product_catalog.categories,
+        "products": [product.to_dict() for product in matched],
     }
 
 
